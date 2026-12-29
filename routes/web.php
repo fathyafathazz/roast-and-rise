@@ -1,5 +1,10 @@
 <?php
 
+use App\Http\Controllers\Admin\CatalogController;
+use App\Http\Controllers\Admin\CategoryController;
+use App\Http\Controllers\Admin\ModifierController;
+use App\Http\Controllers\Admin\ModifierGroupController;
+use App\Http\Controllers\Admin\ProductController;
 use App\Http\Controllers\Auth\AuthController;
 use App\Http\Controllers\Auth\GoogleAuthController;
 use App\Http\Controllers\LandingController;
@@ -20,9 +25,31 @@ Route::post('/logout', [AuthController::class, 'logout'])
     ->middleware('auth')
     ->name('logout');
 
-Route::middleware(['auth', 'role:admin'])->get('/admin', function () {
-    return response()->json(['area' => 'admin']);
-})->name('admin.dashboard');
+Route::middleware(['auth', 'role:admin'])
+    ->prefix('admin')
+    ->name('admin.')
+    ->group(function () {
+        Route::get('/', [CatalogController::class, 'index'])->name('dashboard');
+
+        Route::post('/categories', [CategoryController::class, 'store'])->name('categories.store');
+        Route::put('/categories/{category}', [CategoryController::class, 'update'])->name('categories.update');
+        Route::delete('/categories/bulk', [CategoryController::class, 'bulkDestroy'])->name('categories.bulk-destroy');
+        Route::delete('/categories/{category}', [CategoryController::class, 'destroy'])->name('categories.destroy');
+
+        Route::post('/products', [ProductController::class, 'store'])->name('products.store');
+        Route::put('/products/{product}', [ProductController::class, 'update'])->name('products.update');
+        Route::patch('/products/{product}/stock', [ProductController::class, 'adjustStock'])->name('products.stock');
+        Route::delete('/products/bulk', [ProductController::class, 'bulkDestroy'])->name('products.bulk-destroy');
+        Route::delete('/products/{product}', [ProductController::class, 'destroy'])->name('products.destroy');
+
+        Route::post('/modifier-groups', [ModifierGroupController::class, 'store'])->name('modifier-groups.store');
+        Route::put('/modifier-groups/{modifierGroup}', [ModifierGroupController::class, 'update'])->name('modifier-groups.update');
+        Route::delete('/modifier-groups/{modifierGroup}', [ModifierGroupController::class, 'destroy'])->name('modifier-groups.destroy');
+
+        Route::post('/modifiers', [ModifierController::class, 'store'])->name('modifiers.store');
+        Route::put('/modifiers/{modifier}', [ModifierController::class, 'update'])->name('modifiers.update');
+        Route::delete('/modifiers/{modifier}', [ModifierController::class, 'destroy'])->name('modifiers.destroy');
+    });
 
 Route::middleware(['auth', 'role:admin,kasir'])->get('/pos', function () {
     return response()->json(['area' => 'pos']);
