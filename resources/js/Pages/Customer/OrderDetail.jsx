@@ -1,5 +1,5 @@
 import { Head, Link, router, useForm, usePage } from '@inertiajs/react';
-import { ArrowLeft, CheckCircle2, Clock, Truck } from 'lucide-react';
+import { ArrowLeft, CheckCircle2, Clock, Star, Truck } from 'lucide-react';
 
 function formatRupiah(amount) {
     return new Intl.NumberFormat('id-ID', {
@@ -24,6 +24,11 @@ export default function OrderDetail({ order, paymentDriver, demoMode }) {
     const proofForm = useForm({
         proof_note: order.payment_proof_note ?? '',
         proof_file: null,
+    });
+
+    const reviewForm = useForm({
+        rating: order.review?.rating ?? 5,
+        quote: order.review?.quote ?? '',
     });
 
     const submitProof = (e) => {
@@ -266,6 +271,61 @@ export default function OrderDetail({ order, paymentDriver, demoMode }) {
                                     </span>
                                 </div>
                             </div>
+
+                            {order.order_status === 'completed' && auth?.user?.id === order.user_id && (
+                                <div className="mt-4 rounded-2xl border border-[#EAE3D9] bg-white p-4">
+                                    <h2 className="flex items-center gap-1.5 font-serif text-base font-semibold text-[#2B1D16]">
+                                        <Star className="h-4 w-4 fill-[#C47344] text-[#C47344]" />
+                                        {order.review ? 'Ulasan Anda' : 'Beri Ulasan Pesanan'}
+                                    </h2>
+                                    {order.review ? (
+                                        <div className="mt-2 text-xs text-[#2B1D16]/75">
+                                            <p className="font-semibold">Rating: {order.review.rating}/5</p>
+                                            <p className="mt-1">&ldquo;{order.review.quote}&rdquo;</p>
+                                            <p className="mt-1 text-[11px] text-[#C47344]">
+                                                {order.review.is_approved
+                                                    ? 'Sudah dikurasi untuk Landing Page.'
+                                                    : 'Menunggu kurasi admin.'}
+                                            </p>
+                                        </div>
+                                    ) : (
+                                        <form
+                                            onSubmit={(e) => {
+                                                e.preventDefault();
+                                                reviewForm.post(`/orders/${order.id}/review`);
+                                            }}
+                                            className="mt-3 space-y-2.5"
+                                        >
+                                            <select
+                                                value={reviewForm.data.rating}
+                                                onChange={(e) => reviewForm.setData('rating', Number(e.target.value))}
+                                                className="w-full rounded-xl border border-[#EAE3D9] bg-[#FAF7F2] px-3 py-2 text-xs"
+                                            >
+                                                {[5, 4, 3, 2, 1].map((n) => (
+                                                    <option key={n} value={n}>
+                                                        {n} Bintang
+                                                    </option>
+                                                ))}
+                                            </select>
+                                            <textarea
+                                                rows={3}
+                                                placeholder="Bagikan pengalaman kopi atau pastry Anda..."
+                                                value={reviewForm.data.quote}
+                                                onChange={(e) => reviewForm.setData('quote', e.target.value)}
+                                                className="w-full rounded-xl border border-[#EAE3D9] bg-[#FAF7F2] px-3 py-2 text-xs"
+                                                required
+                                            />
+                                            <button
+                                                type="submit"
+                                                disabled={reviewForm.processing}
+                                                className="w-full rounded-full bg-[#1B3B2B] px-4 py-2 text-xs font-semibold text-white"
+                                            >
+                                                Kirim Ulasan
+                                            </button>
+                                        </form>
+                                    )}
+                                </div>
+                            )}
                         </div>
                     </div>
                 </main>

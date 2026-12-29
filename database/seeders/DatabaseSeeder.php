@@ -2,12 +2,16 @@
 
 namespace Database\Seeders;
 
+use App\Enums\OrderStatus;
+use App\Enums\PaymentStatus;
 use App\Enums\UserRole;
 use App\Models\Article;
 use App\Models\Category;
 use App\Models\Modifier;
 use App\Models\ModifierGroup;
+use App\Models\Order;
 use App\Models\Product;
+use App\Models\Review;
 use App\Models\User;
 use App\Models\Voucher;
 use Illuminate\Database\Seeder;
@@ -39,7 +43,7 @@ class DatabaseSeeder extends Seeder
             ]
         );
 
-        User::updateOrCreate(
+        $customer = User::updateOrCreate(
             ['email' => 'pelanggan@roastandrise.test'],
             [
                 'name' => 'Nadia Kusuma',
@@ -143,6 +147,37 @@ class DatabaseSeeder extends Seeder
                 'discount_value' => 5000,
                 'min_subtotal' => 30000,
                 'is_active' => true,
+            ]
+        );
+
+        $sampleOrder = Order::updateOrCreate(
+            ['order_number' => 'RR-DEMO-0001'],
+            [
+                'user_id' => $customer->id,
+                'customer_name' => $customer->name,
+                'customer_phone' => $customer->phone,
+                'order_type' => 'takeaway',
+                'channel' => 'web',
+                'payment_status' => PaymentStatus::Paid,
+                'order_status' => OrderStatus::Completed,
+                'payment_method' => 'qris_manual',
+                'subtotal' => 80000,
+                'discount_amount' => 0,
+                'total_amount' => 80000,
+                'paid_at' => now()->subDay(),
+                'completed_at' => now()->subDay(),
+            ]
+        );
+
+        Review::updateOrCreate(
+            ['order_id' => $sampleOrder->id],
+            [
+                'user_id' => $customer->id,
+                'author_name' => $customer->name,
+                'role_label' => 'Arsitek · Pelanggan Pagi',
+                'rating' => 5,
+                'quote' => 'Brown Butter Oat Latte dan Pistachio Croissant di sini selalu konsisten. Tempat paling tenang sebelum jam kerja dimulai.',
+                'is_approved' => true,
             ]
         );
     }

@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Head, Link } from '@inertiajs/react';
+import { Head, Link, usePage } from '@inertiajs/react';
 import { motion, useReducedMotion } from 'framer-motion';
 import { ArrowRight, Clock, Coffee, Croissant, MapPin, Sparkles, Star } from 'lucide-react';
 import { ArticlePreviewModal } from '../Components/Landing/ArticlePreviewModal';
@@ -17,6 +17,7 @@ function formatRupiah(amount) {
 }
 
 export default function Landing({ brand, bakeryHighlights, bestSellers, articles, reviews }) {
+    const { auth } = usePage().props;
     const shouldReduceMotion = useReducedMotion();
     const [selectedArticle, setSelectedArticle] = useState(null);
 
@@ -65,13 +66,41 @@ export default function Landing({ brand, bakeryHighlights, bestSellers, articles
                             </a>
                         </nav>
 
-                        <Link
-                            href="/menu"
-                            className="inline-flex items-center gap-2 rounded-full bg-[#1B3B2B] px-4 py-2 text-xs font-semibold text-white transition-colors hover:bg-[#2B1D16] sm:px-5 sm:py-2.5 sm:text-sm"
-                        >
-                            Lihat Katalog
-                            <ArrowRight className="h-3.5 w-3.5" />
-                        </Link>
+                        <div className="flex items-center gap-2.5">
+                            {auth?.user ? (
+                                <Link
+                                    href={
+                                        auth.user.role === 'admin'
+                                            ? '/admin'
+                                            : auth.user.role === 'kasir'
+                                              ? '/pos'
+                                              : '/orders'
+                                    }
+                                    className="rounded-full border border-[#EAE3D9] bg-white px-4 py-2 text-xs font-semibold text-[#2B1D16] hover:bg-[#EFE6D8]"
+                                >
+                                    {auth.user.role === 'admin'
+                                        ? 'Admin'
+                                        : auth.user.role === 'kasir'
+                                          ? 'POS'
+                                          : 'Pesanan'}
+                                </Link>
+                            ) : (
+                                <Link
+                                    href="/login"
+                                    className="rounded-full border border-[#EAE3D9] bg-white px-4 py-2 text-xs font-semibold text-[#2B1D16] hover:bg-[#EFE6D8]"
+                                >
+                                    Masuk
+                                </Link>
+                            )}
+
+                            <Link
+                                href="/menu"
+                                className="inline-flex items-center gap-2 rounded-full bg-[#1B3B2B] px-4 py-2 text-xs font-semibold text-white transition-colors hover:bg-[#2B1D16] sm:px-5 sm:py-2.5 sm:text-sm"
+                            >
+                                Lihat Katalog
+                                <ArrowRight className="h-3.5 w-3.5" />
+                            </Link>
+                        </div>
                     </div>
                 </header>
 

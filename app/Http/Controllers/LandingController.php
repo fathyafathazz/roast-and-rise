@@ -2,6 +2,8 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\Article;
+use App\Models\Review;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -9,6 +11,39 @@ class LandingController extends Controller
 {
     public function index(): Response
     {
+        $dbArticles = Article::query()
+            ->where('is_published', true)
+            ->orderByDesc('published_at')
+            ->limit(3)
+            ->get()
+            ->map(fn (Article $article) => [
+                'slug' => $article->slug,
+                'title' => $article->title,
+                'excerpt' => $article->excerpt ?? '',
+                'body' => $article->body,
+                'category' => 'Jurnal Roastery',
+                'published_at' => $article->published_at?->setTimezone('Asia/Jakarta')->format('d M Y') ?? '',
+                'read_time' => '3 mnt baca',
+                'image' => $article->thumbnail ?: '/images/articles/single-origin-gayo.svg',
+            ])
+            ->values()
+            ->all();
+
+        $dbReviews = Review::query()
+            ->where('is_approved', true)
+            ->latest()
+            ->limit(3)
+            ->get()
+            ->map(fn (Review $review) => [
+                'id' => $review->id,
+                'author' => $review->author_name,
+                'role' => $review->role_label ?: 'Pelanggan Terverifikasi',
+                'rating' => $review->rating,
+                'quote' => $review->quote,
+            ])
+            ->values()
+            ->all();
+
         return Inertia::render('Landing', [
             'brand' => [
                 'name' => 'ROAST & RISE',
@@ -98,7 +133,7 @@ class LandingController extends Controller
                     'image' => '/images/products/cold-brew-citrus.svg',
                 ],
             ],
-            'articles' => [
+            'articles' => ! empty($dbArticles) ? $dbArticles : [
                 [
                     'slug' => 'mengenal-karakter-gayo-pantang-tawar',
                     'title' => 'Mengenal Karakter Kopi Gayo dalam Batch Roast Mingguan Kami',
@@ -127,7 +162,7 @@ class LandingController extends Controller
                     'image' => '/images/articles/morning-pour-over.svg',
                 ],
             ],
-            'reviews' => [
+            'reviews' => ! empty($dbReviews) ? $dbReviews : [
                 [
                     'id' => 1,
                     'author' => 'Nadia Kusuma',

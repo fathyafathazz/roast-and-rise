@@ -59,11 +59,10 @@ export function ArticlePreviewModal({ article, onClose }) {
                         </h3>
 
                         <div className="mt-4 space-y-3 text-sm leading-relaxed text-[#2B1D16]/80 sm:text-base">
-                            <p>{article.excerpt}</p>
+                            {article.excerpt && <p className="font-medium">{article.excerpt}</p>}
                             <p>
-                                Di ruang panggang ROAST &amp; RISE, setiap batch dicatat profil suhu, waktu
-                                development, dan karakter rasa setelah 48 jam resting. Hasilnya disajikan di bar
-                                kami bersama pastry yang baru keluar dari oven setiap pagi pukul 06.30 WIB.
+                                {article.body ||
+                                    'Di ruang panggang ROAST & RISE, setiap batch dicatat profil suhu, waktu development, dan karakter rasa setelah 48 jam resting. Hasilnya disajikan di bar kami bersama pastry yang baru keluar dari oven setiap pagi pukul 06.30 WIB.'}
                             </p>
                         </div>
                     </motion.div>

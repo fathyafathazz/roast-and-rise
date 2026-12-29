@@ -122,12 +122,20 @@ export default function Pos({ todayWib, categories, products, queueOrders }) {
 
                         <div className="flex items-center gap-2.5">
                             {auth?.user?.role === 'admin' && (
-                                <Link
-                                    href="/admin"
-                                    className="rounded-full border border-[#EAE3D9] px-4 py-2 text-xs font-semibold hover:bg-[#EFE6D8]"
-                                >
-                                    Admin Katalog
-                                </Link>
+                                <>
+                                    <Link
+                                        href="/admin"
+                                        className="rounded-full border border-[#EAE3D9] px-4 py-2 text-xs font-semibold hover:bg-[#EFE6D8]"
+                                    >
+                                        Admin Katalog
+                                    </Link>
+                                    <Link
+                                        href="/admin/reports"
+                                        className="rounded-full border border-[#EAE3D9] px-4 py-2 text-xs font-semibold hover:bg-[#EFE6D8]"
+                                    >
+                                        Laporan
+                                    </Link>
+                                </>
                             )}
                             <button
                                 type="button"

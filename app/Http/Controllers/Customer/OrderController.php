@@ -44,7 +44,7 @@ class OrderController extends Controller
     {
         Gate::authorize('view', $order);
 
-        $order->load(['items.modifiers']);
+        $order->load(['items.modifiers', 'review']);
 
         return Inertia::render('Customer/OrderDetail', [
             'order' => $order,

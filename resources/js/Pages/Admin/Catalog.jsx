@@ -11,7 +11,15 @@ function formatRupiah(amount) {
     }).format(amount);
 }
 
-export default function Catalog({ demoMode, categories, products, modifierGroups, vouchers = [] }) {
+export default function Catalog({
+    demoMode,
+    categories,
+    products,
+    modifierGroups,
+    vouchers = [],
+    articles = [],
+    reviews = [],
+}) {
     const [tab, setTab] = useState('products');
     const [editingProduct, setEditingProduct] = useState(null);
 
@@ -59,6 +67,14 @@ export default function Catalog({ demoMode, categories, products, modifierGroups
         usage_limit: '',
         expires_at: '',
         is_active: true,
+    });
+
+    const articleForm = useForm({
+        title: '',
+        excerpt: '',
+        body: '',
+        thumbnail: '/images/articles/single-origin-gayo.svg',
+        is_published: true,
     });
 
     const startEditProduct = (product) => {
@@ -174,6 +190,8 @@ export default function Catalog({ demoMode, categories, products, modifierGroups
                             { key: 'categories', label: `Kategori (${categories.length})` },
                             { key: 'modifiers', label: `Modifier (${modifierGroups.length})` },
                             { key: 'vouchers', label: `Voucher (${vouchers.length})` },
+                            { key: 'articles', label: `Artikel (${articles.length})` },
+                            { key: 'reviews', label: `Ulasan (${reviews.length})` },
                         ].map((item) => (
                             <button
                                 key={item.key}
@@ -677,6 +695,129 @@ export default function Catalog({ demoMode, categories, products, modifierGroups
                                     </div>
                                 ))}
                             </div>
+                        </div>
+                    )}
+
+                    {/* TAB: ARTICLES */}
+                    {tab === 'articles' && (
+                        <div className="grid gap-8 lg:grid-cols-12">
+                            <form
+                                onSubmit={(e) => {
+                                    e.preventDefault();
+                                    articleForm.post('/admin/articles', {
+                                        onSuccess: () => articleForm.reset('title', 'excerpt', 'body'),
+                                    });
+                                }}
+                                className="space-y-3 rounded-3xl border border-[#EAE3D9] bg-white p-6 lg:col-span-5"
+                            >
+                                <h2 className="font-serif text-xl font-semibold">Tambah Artikel Jurnal</h2>
+                                <input
+                                    type="text"
+                                    placeholder="Judul artikel"
+                                    value={articleForm.data.title}
+                                    onChange={(e) => articleForm.setData('title', e.target.value)}
+                                    className="w-full rounded-xl border border-[#EAE3D9] bg-[#FAF7F2] px-3 py-2 text-sm"
+                                    required
+                                />
+                                <input
+                                    type="text"
+                                    placeholder="Ringkasan singkat (excerpt)"
+                                    value={articleForm.data.excerpt}
+                                    onChange={(e) => articleForm.setData('excerpt', e.target.value)}
+                                    className="w-full rounded-xl border border-[#EAE3D9] bg-[#FAF7F2] px-3 py-2 text-sm"
+                                />
+                                <textarea
+                                    rows={4}
+                                    placeholder="Isi artikel..."
+                                    value={articleForm.data.body}
+                                    onChange={(e) => articleForm.setData('body', e.target.value)}
+                                    className="w-full rounded-xl border border-[#EAE3D9] bg-[#FAF7F2] px-3 py-2 text-sm"
+                                    required
+                                />
+                                <label className="flex items-center gap-2 text-xs font-medium">
+                                    <input
+                                        type="checkbox"
+                                        checked={articleForm.data.is_published}
+                                        onChange={(e) => articleForm.setData('is_published', e.target.checked)}
+                                    />
+                                    Terbitkan langsung di Landing Page
+                                </label>
+                                <button
+                                    type="submit"
+                                    className="w-full rounded-full bg-[#1B3B2B] px-5 py-2.5 text-sm font-semibold text-white"
+                                >
+                                    Simpan Artikel
+                                </button>
+                            </form>
+
+                            <div className="space-y-3 lg:col-span-7">
+                                {articles.map((art) => (
+                                    <div
+                                        key={art.id}
+                                        className="flex items-start justify-between gap-3 rounded-2xl border border-[#EAE3D9] bg-white p-4"
+                                    >
+                                        <div>
+                                            <p className="font-serif text-base font-semibold">{art.title}</p>
+                                            <p className="mt-1 text-xs text-[#2B1D16]/65">{art.excerpt}</p>
+                                            <span className="mt-2 inline-block rounded-full bg-[#EFE6D8] px-2.5 py-0.5 text-[10px] font-semibold">
+                                                {art.is_published ? 'Terbit' : 'Draf'}
+                                            </span>
+                                        </div>
+                                        <button
+                                            type="button"
+                                            onClick={() => router.delete(`/admin/articles/${art.id}`)}
+                                            className="rounded-full border border-[#EAE3D9] p-1.5 text-red-700 hover:bg-red-50"
+                                        >
+                                            <Trash2 className="h-4 w-4" />
+                                        </button>
+                                    </div>
+                                ))}
+                            </div>
+                        </div>
+                    )}
+
+                    {/* TAB: REVIEWS */}
+                    {tab === 'reviews' && (
+                        <div className="space-y-3">
+                            {reviews.length === 0 ? (
+                                <p className="rounded-2xl border border-[#EAE3D9] bg-white p-6 text-center text-sm text-[#2B1D16]/65">
+                                    Belum ada ulasan pelanggan.
+                                </p>
+                            ) : (
+                                reviews.map((rev) => (
+                                    <div
+                                        key={rev.id}
+                                        className="flex flex-col justify-between gap-3 rounded-2xl border border-[#EAE3D9] bg-white p-4 sm:flex-row sm:items-center"
+                                    >
+                                        <div>
+                                            <p className="text-sm font-semibold">
+                                                {rev.author_name} · {rev.rating}/5
+                                            </p>
+                                            <p className="mt-1 text-xs text-[#2B1D16]/75">&ldquo;{rev.quote}&rdquo;</p>
+                                        </div>
+                                        <div className="flex items-center gap-2">
+                                            <button
+                                                type="button"
+                                                onClick={() => router.patch(`/admin/reviews/${rev.id}/toggle`)}
+                                                className={`rounded-full px-3.5 py-1.5 text-xs font-semibold ${
+                                                    rev.is_approved
+                                                        ? 'bg-[#1B3B2B] text-white'
+                                                        : 'border border-[#EAE3D9] bg-[#FAF7F2]'
+                                                }`}
+                                            >
+                                                {rev.is_approved ? 'Tampil di Landing' : 'Setujui'}
+                                            </button>
+                                            <button
+                                                type="button"
+                                                onClick={() => router.delete(`/admin/reviews/${rev.id}`)}
+                                                className="rounded-full border border-[#EAE3D9] p-1.5 text-red-700"
+                                            >
+                                                <Trash2 className="h-4 w-4" />
+                                            </button>
+                                        </div>
+                                    </div>
+                                ))
+                            )}
                         </div>
                     )}
                 </main>
