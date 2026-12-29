@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Head } from '@inertiajs/react';
+import { Head, Link } from '@inertiajs/react';
 import { motion, useReducedMotion } from 'framer-motion';
 import { ArrowRight, Clock, Coffee, Croissant, MapPin, Sparkles, Star } from 'lucide-react';
 import { ArticlePreviewModal } from '../Components/Landing/ArticlePreviewModal';
@@ -65,13 +65,13 @@ export default function Landing({ brand, bakeryHighlights, bestSellers, articles
                             </a>
                         </nav>
 
-                        <a
-                            href="#best-seller"
+                        <Link
+                            href="/menu"
                             className="inline-flex items-center gap-2 rounded-full bg-[#1B3B2B] px-4 py-2 text-xs font-semibold text-white transition-colors hover:bg-[#2B1D16] sm:px-5 sm:py-2.5 sm:text-sm"
                         >
                             Lihat Katalog
                             <ArrowRight className="h-3.5 w-3.5" />
-                        </a>
+                        </Link>
                     </div>
                 </header>
 
@@ -100,13 +100,13 @@ export default function Landing({ brand, bakeryHighlights, bestSellers, articles
                                 </p>
 
                                 <div className="mt-8 flex flex-wrap items-center gap-3.5">
-                                    <a
-                                        href="#best-seller"
+                                    <Link
+                                        href="/menu"
                                         className="inline-flex items-center gap-2.5 rounded-full bg-[#1B3B2B] px-6 py-3.5 text-sm font-semibold text-white transition-colors hover:bg-[#2B1D16]"
                                     >
                                         Jelajahi Katalog
                                         <ArrowRight className="h-4 w-4" />
-                                    </a>
+                                    </Link>
                                     <a
                                         href="#story"
                                         className="inline-flex items-center gap-2 rounded-full border border-[#EAE3D9] bg-white px-6 py-3.5 text-sm font-semibold text-[#2B1D16] transition-colors hover:border-[#2B1D16]/30 hover:bg-[#EFE6D8]/50"

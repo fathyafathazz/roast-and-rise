@@ -1,0 +1,205 @@
+<?php
+
+namespace App\Http\Controllers\Customer;
+
+use App\Enums\OrderStatus;
+use App\Enums\PaymentStatus;
+use App\Http\Controllers\Controller;
+use App\Http\Requests\Customer\StoreOrderRequest;
+use App\Models\Modifier;
+use App\Models\Order;
+use App\Models\OrderItem;
+use App\Models\OrderItemModifier;
+use App\Models\Product;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\Str;
+use Illuminate\Validation\ValidationException;
+use Inertia\Inertia;
+use Inertia\Response;
+
+class OrderController extends Controller
+{
+    public function index(Request $request): Response
+    {
+        $orders = Order::query()
+            ->where('user_id', $request->user()->id)
+            ->with(['items.modifiers'])
+            ->latest()
+            ->get();
+
+        return Inertia::render('Customer/Orders', [
+            'orders' => $orders,
+        ]);
+    }
+
+    public function show(Order $order): Response
+    {
+        Gate::authorize('view', $order);
+
+        $order->load(['items.modifiers']);
+
+        return Inertia::render('Customer/OrderDetail', [
+            'order' => $order,
+        ]);
+    }
+
+    public function store(StoreOrderRequest $request): RedirectResponse|JsonResponse
+    {
+        $validated = $request->validated();
+        $idempotencyKey = $validated['idempotency_key'];
+
+        $order = DB::transaction(function () use ($validated, $idempotencyKey, $request): Order {
+            $existing = Order::query()
+                ->where('idempotency_key', $idempotencyKey)
+                ->first();
+
+            if ($existing) {
+                return $existing;
+            }
+
+            $productIds = collect($validated['items'])
+                ->pluck('product_id')
+                ->unique()
+                ->sort()
+                ->values()
+                ->all();
+
+            $lockedProducts = Product::query()
+                ->whereIn('id', $productIds)
+                ->orderBy('id')
+                ->lockForUpdate()
+                ->with('modifierGroups')
+                ->get()
+                ->keyBy('id');
+
+            $subtotal = 0;
+            $preparedItems = [];
+
+            foreach ($validated['items'] as $index => $itemInput) {
+                /** @var Product|null $product */
+                $product = $lockedProducts->get($itemInput['product_id']);
+
+                if (! $product || ! $product->is_active || ! $product->is_available) {
+                    throw ValidationException::withMessages([
+                        "items.{$index}.product_id" => 'Produk sedang tidak tersedia.',
+                    ]);
+                }
+
+                $qty = (int) $itemInput['quantity'];
+
+                if ($product->track_stock) {
+                    if ($product->stock < $qty) {
+                        throw ValidationException::withMessages([
+                            "items.{$index}.quantity" => "Stok {$product->name} tidak mencukupi (tersisa {$product->stock}).",
+                        ]);
+                    }
+
+                    $product->decrement('stock', $qty);
+                }
+
+                $selectedModifierIds = collect($itemInput['modifier_ids'] ?? [])
+                    ->unique()
+                    ->values()
+                    ->all();
+
+                $allowedGroupIds = $product->modifierGroups->pluck('id')->all();
+                $selectedModifiers = empty($selectedModifierIds)
+                    ? collect()
+                    : Modifier::query()
+                        ->whereIn('id', $selectedModifierIds)
+                        ->where('is_available', true)
+                        ->whereIn('modifier_group_id', $allowedGroupIds)
+                        ->get();
+
+                if ($selectedModifiers->count() !== count($selectedModifierIds)) {
+                    throw ValidationException::withMessages([
+                        "items.{$index}.modifier_ids" => 'Terdapat opsi modifier yang tidak valid untuk produk ini.',
+                    ]);
+                }
+
+                $groupedSelections = $selectedModifiers->groupBy('modifier_group_id');
+                foreach ($product->modifierGroups as $group) {
+                    $count = $groupedSelections->get($group->id)?->count() ?? 0;
+                    $minRequired = $group->is_required ? max(1, $group->min_select) : $group->min_select;
+
+                    if ($count < $minRequired || $count > $group->max_select) {
+                        throw ValidationException::withMessages([
+                            "items.{$index}.modifier_ids" => "Pilihan {$group->name} harus antara {$minRequired} hingga {$group->max_select} opsi.",
+                        ]);
+                    }
+                }
+
+                $modifierDeltaSum = (int) $selectedModifiers->sum('price_delta');
+                $lineTotal = ($product->price + $modifierDeltaSum) * $qty;
+                $subtotal += $lineTotal;
+
+                $preparedItems[] = [
+                    'product' => $product,
+                    'quantity' => $qty,
+                    'line_total' => $lineTotal,
+                    'notes' => $itemInput['notes'] ?? null,
+                    'modifiers' => $selectedModifiers,
+                ];
+            }
+
+            $order = Order::create([
+                'order_number' => 'RR-'.now('Asia/Jakarta')->format('Ymd').'-'.strtoupper(Str::random(5)),
+                'idempotency_key' => $idempotencyKey,
+                'user_id' => $request->user()?->id,
+                'customer_name' => $validated['customer_name'],
+                'customer_phone' => $validated['customer_phone'] ?? null,
+                'order_type' => $validated['order_type'],
+                'channel' => 'web',
+                'payment_status' => PaymentStatus::Unpaid,
+                'order_status' => OrderStatus::Pending,
+                'subtotal' => $subtotal,
+                'discount_amount' => 0,
+                'delivery_fee' => 0,
+                'total_amount' => $subtotal,
+                'notes' => $validated['notes'] ?? null,
+            ]);
+
+            foreach ($preparedItems as $prepared) {
+                /** @var Product $product */
+                $product = $prepared['product'];
+
+                $orderItem = OrderItem::create([
+                    'order_id' => $order->id,
+                    'product_id' => $product->id,
+                    'product_name' => $product->name,
+                    'unit_price' => $product->price,
+                    'quantity' => $prepared['quantity'],
+                    'line_total' => $prepared['line_total'],
+                    'notes' => $prepared['notes'],
+                ]);
+
+                foreach ($prepared['modifiers'] as $modifier) {
+                    OrderItemModifier::create([
+                        'order_item_id' => $orderItem->id,
+                        'modifier_id' => $modifier->id,
+                        'modifier_name' => $modifier->name,
+                        'price_delta' => $modifier->price_delta,
+                    ]);
+                }
+            }
+
+            return $order;
+        });
+
+        if ($request->expectsJson() && ! $request->header('X-Inertia')) {
+            return response()->json([
+                'order' => $order->load('items.modifiers'),
+            ], 201);
+        }
+
+        if ($request->user()) {
+            return redirect()->route('orders.show', $order)->with('success', 'Pesanan berhasil dibuat.');
+        }
+
+        return redirect()->route('menu.index')->with('success', "Pesanan {$order->order_number} berhasil dibuat.");
+    }
+}

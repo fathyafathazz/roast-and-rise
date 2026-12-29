@@ -1,0 +1,252 @@
+import { useState } from 'react';
+import { router, usePage } from '@inertiajs/react';
+import { Minus, Plus, Trash2, X } from 'lucide-react';
+
+function formatRupiah(amount) {
+    return new Intl.NumberFormat('id-ID', {
+        style: 'currency',
+        currency: 'IDR',
+        minimumFractionDigits: 0,
+        maximumFractionDigits: 0,
+    }).format(amount);
+}
+
+function makeIdempotencyKey() {
+    if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
+        return crypto.randomUUID();
+    }
+    return `rr-${Date.now()}-${Math.random().toString(36).slice(2, 10)}`;
+}
+
+export function CartCheckoutSheet({
+    open,
+    onClose,
+    cart,
+    onUpdateQty,
+    onRemoveItem,
+    onClearCart,
+}) {
+    const { auth, errors } = usePage().props;
+    const [customerName, setCustomerName] = useState(auth?.user?.name ?? '');
+    const [customerPhone, setCustomerPhone] = useState(auth?.user?.phone ?? '');
+    const [orderType, setOrderType] = useState('takeaway');
+    const [notes, setNotes] = useState('');
+    const [submitting, setSubmitting] = useState(false);
+    const [idempotencyKey, setIdempotencyKey] = useState(() => makeIdempotencyKey());
+
+    if (!open) {
+        return null;
+    }
+
+    const subtotal = cart.reduce((sum, item) => sum + item.unit_total * item.quantity, 0);
+
+    const handleSubmit = (e) => {
+        e.preventDefault();
+        if (cart.length === 0 || submitting) {
+            return;
+        }
+
+        setSubmitting(true);
+        router.post(
+            '/orders',
+            {
+                idempotency_key: idempotencyKey,
+                customer_name: customerName,
+                customer_phone: customerPhone,
+                order_type: orderType,
+                notes,
+                items: cart.map((item) => ({
+                    product_id: item.product.id,
+                    quantity: item.quantity,
+                    notes: item.notes,
+                    modifier_ids: item.modifier_ids,
+                })),
+            },
+            {
+                onSuccess: () => {
+                    onClearCart();
+                    setIdempotencyKey(makeIdempotencyKey());
+                    onClose();
+                },
+                onFinish: () => setSubmitting(false),
+            },
+        );
+    };
+
+    return (
+        <div
+            className="fixed inset-0 z-50 flex items-end justify-center bg-[#2B1D16]/55 sm:items-center"
+            onClick={onClose}
+            role="dialog"
+            aria-modal="true"
+        >
+            <div
+                onClick={(e) => e.stopPropagation()}
+                className="max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-t-3xl border border-[#EAE3D9] bg-[#FAF7F2] p-5 sm:rounded-3xl"
+            >
+                <div className="flex items-center justify-between border-b border-[#EAE3D9] pb-3">
+                    <h3 className="font-serif text-xl font-semibold text-[#2B1D16]">
+                        Keranjang Pesanan
+                    </h3>
+                    <button
+                        type="button"
+                        onClick={onClose}
+                        aria-label="Tutup keranjang"
+                        className="inline-flex h-8 w-8 items-center justify-center rounded-full bg-white text-[#2B1D16]"
+                    >
+                        <X className="h-4 w-4" />
+                    </button>
+                </div>
+
+                {cart.length === 0 ? (
+                    <p className="py-10 text-center text-sm text-[#2B1D16]/65">
+                        Keranjang masih kosong. Pilih kopi atau pastry terlebih dahulu.
+                    </p>
+                ) : (
+                    <form onSubmit={handleSubmit} className="mt-4 space-y-5">
+                        <div className="space-y-3">
+                            {cart.map((item, idx) => (
+                                <div
+                                    key={item.key}
+                                    className="flex items-start justify-between gap-3 rounded-2xl border border-[#EAE3D9] bg-white p-3.5"
+                                >
+                                    <div className="min-w-0 flex-1">
+                                        <p className="font-serif text-base font-semibold text-[#2B1D16]">
+                                            {item.product.name}
+                                        </p>
+                                        {item.modifiers?.length > 0 && (
+                                            <p className="mt-0.5 text-xs text-[#2B1D16]/65">
+                                                {item.modifiers.map((m) => m.name).join(', ')}
+                                            </p>
+                                        )}
+                                        {item.notes && (
+                                            <p className="mt-0.5 text-xs italic text-[#C47344]">
+                                                &ldquo;{item.notes}&rdquo;
+                                            </p>
+                                        )}
+                                        <p className="mt-1.5 text-xs font-bold text-[#1B3B2B] tabular-nums">
+                                            {formatRupiah(item.unit_total * item.quantity)}
+                                        </p>
+                                    </div>
+
+                                    <div className="flex items-center gap-2">
+                                        <div className="inline-flex items-center gap-2 rounded-full border border-[#EAE3D9] bg-[#FAF7F2] px-2 py-1 text-xs tabular-nums">
+                                            <button
+                                                type="button"
+                                                onClick={() => onUpdateQty(idx, item.quantity - 1)}
+                                                aria-label="Kurangi"
+                                            >
+                                                <Minus className="h-3 w-3" />
+                                            </button>
+                                            <span className="font-semibold">{item.quantity}</span>
+                                            <button
+                                                type="button"
+                                                onClick={() => onUpdateQty(idx, item.quantity + 1)}
+                                                aria-label="Tambah"
+                                            >
+                                                <Plus className="h-3 w-3" />
+                                            </button>
+                                        </div>
+                                        <button
+                                            type="button"
+                                            onClick={() => onRemoveItem(idx)}
+                                            aria-label="Hapus item"
+                                            className="p-1 text-red-700"
+                                        >
+                                            <Trash2 className="h-4 w-4" />
+                                        </button>
+                                    </div>
+                                </div>
+                            ))}
+                        </div>
+
+                        <div className="space-y-3 rounded-2xl border border-[#EAE3D9] bg-white p-4">
+                            <div className="grid grid-cols-3 gap-2">
+                                {[
+                                    { value: 'takeaway', label: 'Bawa Pulang' },
+                                    { value: 'dine_in', label: 'Makan di Sini' },
+                                    { value: 'delivery', label: 'Antar Mandiri' },
+                                ].map((opt) => (
+                                    <button
+                                        key={opt.value}
+                                        type="button"
+                                        onClick={() => setOrderType(opt.value)}
+                                        className={`rounded-xl border px-2 py-2 text-xs font-semibold ${
+                                            orderType === opt.value
+                                                ? 'border-[#1B3B2B] bg-[#1B3B2B] text-white'
+                                                : 'border-[#EAE3D9] bg-[#FAF7F2] text-[#2B1D16]'
+                                        }`}
+                                    >
+                                        {opt.label}
+                                    </button>
+                                ))}
+                            </div>
+
+                            <div>
+                                <label className="text-xs font-semibold text-[#2B1D16]/75">
+                                    Nama Pemesan
+                                </label>
+                                <input
+                                    type="text"
+                                    value={customerName}
+                                    onChange={(e) => setCustomerName(e.target.value)}
+                                    className="mt-1 w-full rounded-xl border border-[#EAE3D9] bg-[#FAF7F2] px-3 py-2 text-sm"
+                                    required
+                                />
+                            </div>
+
+                            <div>
+                                <label className="text-xs font-semibold text-[#2B1D16]/75">
+                                    Nomor WhatsApp (opsional)
+                                </label>
+                                <input
+                                    type="text"
+                                    placeholder="0812..."
+                                    value={customerPhone}
+                                    onChange={(e) => setCustomerPhone(e.target.value)}
+                                    className="mt-1 w-full rounded-xl border border-[#EAE3D9] bg-[#FAF7F2] px-3 py-2 text-sm tabular-nums"
+                                />
+                            </div>
+
+                            <div>
+                                <label className="text-xs font-semibold text-[#2B1D16]/75">
+                                    Catatan Pesanan (opsional)
+                                </label>
+                                <input
+                                    type="text"
+                                    value={notes}
+                                    onChange={(e) => setNotes(e.target.value)}
+                                    className="mt-1 w-full rounded-xl border border-[#EAE3D9] bg-[#FAF7F2] px-3 py-2 text-sm"
+                                />
+                            </div>
+                        </div>
+
+                        {Object.keys(errors ?? {}).length > 0 && (
+                            <div className="rounded-xl bg-red-50 p-3 text-xs text-red-700">
+                                {Object.values(errors).map((err, i) => (
+                                    <p key={i}>{err}</p>
+                                ))}
+                            </div>
+                        )}
+
+                        <div className="flex items-center justify-between border-t border-[#EAE3D9] pt-4">
+                            <div>
+                                <p className="text-xs text-[#2B1D16]/65">Total Estimasi</p>
+                                <p className="text-lg font-bold text-[#1B3B2B] tabular-nums">
+                                    {formatRupiah(subtotal)}
+                                </p>
+                            </div>
+                            <button
+                                type="submit"
+                                disabled={submitting}
+                                className="rounded-full bg-[#1B3B2B] px-6 py-3 text-sm font-semibold text-white hover:bg-[#2B1D16] disabled:opacity-60"
+                            >
+                                {submitting ? 'Memproses...' : 'Buat Pesanan'}
+                            </button>
+                        </div>
+                    </form>
+                )}
+            </div>
+        </div>
+    );
+}
