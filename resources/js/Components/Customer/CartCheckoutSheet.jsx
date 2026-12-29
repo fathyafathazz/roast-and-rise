@@ -30,6 +30,8 @@ export function CartCheckoutSheet({
     const [customerName, setCustomerName] = useState(auth?.user?.name ?? '');
     const [customerPhone, setCustomerPhone] = useState(auth?.user?.phone ?? '');
     const [orderType, setOrderType] = useState('takeaway');
+    const [voucherCode, setVoucherCode] = useState('');
+    const [pointsToRedeem, setPointsToRedeem] = useState(0);
     const [notes, setNotes] = useState('');
     const [submitting, setSubmitting] = useState(false);
     const [idempotencyKey, setIdempotencyKey] = useState(() => makeIdempotencyKey());
@@ -54,6 +56,8 @@ export function CartCheckoutSheet({
                 customer_name: customerName,
                 customer_phone: customerPhone,
                 order_type: orderType,
+                voucher_code: voucherCode.trim() || null,
+                points_to_redeem: auth?.user ? Number(pointsToRedeem || 0) : 0,
                 notes,
                 items: cart.map((item) => ({
                     product_id: item.product.id,
@@ -207,6 +211,40 @@ export function CartCheckoutSheet({
                                     className="mt-1 w-full rounded-xl border border-[#EAE3D9] bg-[#FAF7F2] px-3 py-2 text-sm tabular-nums"
                                 />
                             </div>
+
+                            <div>
+                                <label className="text-xs font-semibold text-[#2B1D16]/75">
+                                    Kode Voucher (opsional)
+                                </label>
+                                <input
+                                    type="text"
+                                    placeholder="Misal: MORNING10"
+                                    value={voucherCode}
+                                    onChange={(e) => setVoucherCode(e.target.value.toUpperCase())}
+                                    className="mt-1 w-full rounded-xl border border-[#EAE3D9] bg-[#FAF7F2] px-3 py-2 font-mono text-sm uppercase"
+                                />
+                            </div>
+
+                            {auth?.user && (
+                                <div>
+                                    <div className="flex items-center justify-between text-xs">
+                                        <label className="font-semibold text-[#2B1D16]/75">
+                                            Tukar Poin (1 poin = Rp 100)
+                                        </label>
+                                        <span className="font-semibold text-[#1B3B2B] tabular-nums">
+                                            Saldo: {auth.user.points_balance ?? 0} poin
+                                        </span>
+                                    </div>
+                                    <input
+                                        type="number"
+                                        min="0"
+                                        max={auth.user.points_balance ?? 0}
+                                        value={pointsToRedeem}
+                                        onChange={(e) => setPointsToRedeem(Number(e.target.value))}
+                                        className="mt-1 w-full rounded-xl border border-[#EAE3D9] bg-[#FAF7F2] px-3 py-2 text-sm tabular-nums"
+                                    />
+                                </div>
+                            )}
 
                             <div>
                                 <label className="text-xs font-semibold text-[#2B1D16]/75">

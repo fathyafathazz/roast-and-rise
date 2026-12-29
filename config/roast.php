@@ -5,4 +5,7 @@ return [
     'timezone' => 'Asia/Jakarta',
     'payment_driver' => env('PAYMENT_DRIVER', 'manual'),
     'payment_expiry_minutes' => (int) env('ORDER_PAYMENT_EXPIRY_MINUTES', 15),
+    'point_earn_unit' => 10000,
+    'point_value_rupiah' => 100,
+    'point_max_redeem_percent' => 50,
 ];

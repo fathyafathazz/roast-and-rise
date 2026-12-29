@@ -44,6 +44,7 @@ class HandleInertiaRequests extends Middleware
                     'email' => $request->user()->email,
                     'phone' => $request->user()->phone,
                     'role' => $request->user()->role?->value,
+                    'points_balance' => $request->user()->points_balance,
                 ] : null,
             ],
             'flash' => [

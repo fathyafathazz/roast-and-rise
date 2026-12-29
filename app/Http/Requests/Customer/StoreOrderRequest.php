@@ -31,6 +31,8 @@ class StoreOrderRequest extends FormRequest
             'customer_name' => ['required', 'string', 'max:120'],
             'customer_phone' => ['nullable', 'string', 'max:25'],
             'order_type' => ['required', 'string', Rule::in(['dine_in', 'takeaway', 'delivery'])],
+            'voucher_code' => ['nullable', 'string', 'max:40'],
+            'points_to_redeem' => ['nullable', 'integer', 'min:0', 'max:1000000'],
             'notes' => ['nullable', 'string', 'max:500'],
             'items' => ['required', 'array', 'min:1', 'max:50'],
             'items.*.product_id' => ['required', 'integer', 'exists:products,id'],

@@ -14,6 +14,7 @@ use App\Models\OrderItem;
 use App\Models\OrderItemModifier;
 use App\Models\Product;
 use App\Services\QueueNumberService;
+use App\Services\VoucherService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
@@ -74,11 +75,14 @@ class PosController extends Controller
         ]);
     }
 
-    public function store(StorePosOrderRequest $request, QueueNumberService $queueService): RedirectResponse
-    {
+    public function store(
+        StorePosOrderRequest $request,
+        QueueNumberService $queueService,
+        VoucherService $voucherService,
+    ): RedirectResponse {
         $validated = $request->validated();
 
-        $order = DB::transaction(function () use ($validated, $request, $queueService): Order {
+        $order = DB::transaction(function () use ($validated, $request, $queueService, $voucherService): Order {
             $productIds = collect($validated['items'])
                 ->pluck('product_id')
                 ->unique()
@@ -164,12 +168,23 @@ class PosController extends Controller
                 ];
             }
 
+            $voucher = null;
+            $voucherDiscount = 0;
+
+            if (! empty($validated['voucher_code'])) {
+                $applied = $voucherService->applyToSubtotal($validated['voucher_code'], $subtotal);
+                $voucher = $applied['voucher'];
+                $voucherDiscount = $applied['discount'];
+            }
+
             $queue = $queueService->next();
 
             $order = Order::create([
                 'order_number' => 'POS-'.now('Asia/Jakarta')->format('Ymd').'-'.strtoupper(Str::random(5)),
                 'user_id' => null,
                 'cashier_id' => $request->user()->id,
+                'voucher_id' => $voucher?->id,
+                'voucher_code' => $voucher?->code,
                 'customer_name' => $validated['customer_name'],
                 'customer_phone' => $validated['customer_phone'] ?? null,
                 'order_type' => $validated['order_type'],
@@ -180,9 +195,12 @@ class PosController extends Controller
                 'payment_method' => $validated['payment_method'],
                 'payment_verified_by' => $request->user()->id,
                 'subtotal' => $subtotal,
-                'discount_amount' => 0,
+                'discount_amount' => $voucherDiscount,
+                'voucher_discount' => $voucherDiscount,
+                'points_redeemed' => 0,
+                'points_discount' => 0,
                 'delivery_fee' => 0,
-                'total_amount' => $subtotal,
+                'total_amount' => max(0, $subtotal - $voucherDiscount),
                 'queue_number' => $queue['queue_number'],
                 'queue_date' => $queue['queue_date'],
                 'notes' => $validated['notes'] ?? null,

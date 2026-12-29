@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\Category;
 use App\Models\ModifierGroup;
 use App\Models\Product;
+use App\Models\Voucher;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -28,6 +29,9 @@ class CatalogController extends Controller
             'modifierGroups' => ModifierGroup::query()
                 ->with(['modifiers' => fn ($query) => $query->orderBy('name')])
                 ->orderBy('name')
+                ->get(),
+            'vouchers' => Voucher::query()
+                ->latest()
                 ->get(),
         ]);
     }

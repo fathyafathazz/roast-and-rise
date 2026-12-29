@@ -9,6 +9,7 @@ use App\Models\Modifier;
 use App\Models\ModifierGroup;
 use App\Models\Product;
 use App\Models\User;
+use App\Models\Voucher;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\Hash;
 
@@ -118,6 +119,30 @@ class DatabaseSeeder extends Seeder
                 'thumbnail' => '/images/articles/single-origin-gayo.svg',
                 'is_published' => true,
                 'published_at' => now()->subDays(5),
+            ]
+        );
+
+        Voucher::updateOrCreate(
+            ['code' => 'MORNING10'],
+            [
+                'name' => 'Diskon Ritual Pagi 10%',
+                'discount_type' => 'percent',
+                'discount_value' => 10,
+                'min_subtotal' => 50000,
+                'max_discount' => 20000,
+                'usage_limit' => 100,
+                'is_active' => true,
+            ]
+        );
+
+        Voucher::updateOrCreate(
+            ['code' => 'RISE5000'],
+            [
+                'name' => 'Potongan Langsung Rp 5.000',
+                'discount_type' => 'fixed',
+                'discount_value' => 5000,
+                'min_subtotal' => 30000,
+                'is_active' => true,
             ]
         );
     }

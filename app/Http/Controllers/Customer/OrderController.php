@@ -13,6 +13,8 @@ use App\Models\OrderItem;
 use App\Models\OrderItemModifier;
 use App\Models\Product;
 use App\Services\Payment\PaymentGatewayManager;
+use App\Services\PointService;
+use App\Services\VoucherService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -51,12 +53,16 @@ class OrderController extends Controller
         ]);
     }
 
-    public function store(StoreOrderRequest $request, PaymentGatewayManager $paymentManager): RedirectResponse|JsonResponse
-    {
+    public function store(
+        StoreOrderRequest $request,
+        PaymentGatewayManager $paymentManager,
+        VoucherService $voucherService,
+        PointService $pointService,
+    ): RedirectResponse|JsonResponse {
         $validated = $request->validated();
         $idempotencyKey = $validated['idempotency_key'];
 
-        $order = DB::transaction(function () use ($validated, $idempotencyKey, $request, $paymentManager): Order {
+        $order = DB::transaction(function () use ($validated, $idempotencyKey, $request, $paymentManager, $voucherService, $pointService): Order {
             $existing = Order::query()
                 ->where('idempotency_key', $idempotencyKey)
                 ->first();
@@ -150,10 +156,30 @@ class OrderController extends Controller
                 ];
             }
 
+            $voucher = null;
+            $voucherDiscount = 0;
+
+            if (! empty($validated['voucher_code'])) {
+                $applied = $voucherService->applyToSubtotal($validated['voucher_code'], $subtotal);
+                $voucher = $applied['voucher'];
+                $voucherDiscount = $applied['discount'];
+            }
+
+            $pointsToRedeem = (int) ($validated['points_to_redeem'] ?? 0);
+            if ($pointsToRedeem > 0 && ! $request->user()) {
+                throw ValidationException::withMessages([
+                    'points_to_redeem' => 'Penukaran poin hanya tersedia untuk akun yang sudah login.',
+                ]);
+            }
+
+            $afterVoucher = max(0, $subtotal - $voucherDiscount);
+
             $order = Order::create([
                 'order_number' => 'RR-'.now('Asia/Jakarta')->format('Ymd').'-'.strtoupper(Str::random(5)),
                 'idempotency_key' => $idempotencyKey,
                 'user_id' => $request->user()?->id,
+                'voucher_id' => $voucher?->id,
+                'voucher_code' => $voucher?->code,
                 'customer_name' => $validated['customer_name'],
                 'customer_phone' => $validated['customer_phone'] ?? null,
                 'order_type' => $validated['order_type'],
@@ -162,12 +188,31 @@ class OrderController extends Controller
                 'order_status' => OrderStatus::Pending,
                 'delivery_status' => $validated['order_type'] === 'delivery' ? DeliveryStatus::Pending : null,
                 'subtotal' => $subtotal,
-                'discount_amount' => 0,
+                'discount_amount' => $voucherDiscount,
+                'voucher_discount' => $voucherDiscount,
+                'points_redeemed' => 0,
+                'points_discount' => 0,
                 'delivery_fee' => 0,
-                'total_amount' => $subtotal,
+                'total_amount' => $afterVoucher,
                 'notes' => $validated['notes'] ?? null,
                 'expires_at' => now()->addMinutes((int) config('roast.payment_expiry_minutes', 15)),
             ]);
+
+            if ($pointsToRedeem > 0 && $request->user()) {
+                $pointsDiscount = $pointService->redeemForOrder(
+                    $request->user(),
+                    $order,
+                    $pointsToRedeem,
+                    $afterVoucher,
+                );
+
+                $order->update([
+                    'points_redeemed' => $pointsToRedeem,
+                    'points_discount' => $pointsDiscount,
+                    'discount_amount' => $voucherDiscount + $pointsDiscount,
+                    'total_amount' => max(0, $afterVoucher - $pointsDiscount),
+                ]);
+            }
 
             foreach ($preparedItems as $prepared) {
                 /** @var Product $product */

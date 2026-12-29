@@ -101,6 +101,7 @@ class OrderCancellationService
             }
 
             $lockedOrder->update($updates);
+            app(PointService::class)->voidForOrder($lockedOrder);
 
             return true;
         });

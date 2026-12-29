@@ -5,6 +5,7 @@ use App\Http\Controllers\Admin\CategoryController;
 use App\Http\Controllers\Admin\ModifierController;
 use App\Http\Controllers\Admin\ModifierGroupController;
 use App\Http\Controllers\Admin\ProductController;
+use App\Http\Controllers\Admin\VoucherController;
 use App\Http\Controllers\Auth\AuthController;
 use App\Http\Controllers\Auth\GoogleAuthController;
 use App\Http\Controllers\Customer\MenuController;
@@ -78,6 +79,10 @@ Route::middleware(['auth', 'role:admin'])
         Route::post('/modifiers', [ModifierController::class, 'store'])->name('modifiers.store');
         Route::put('/modifiers/{modifier}', [ModifierController::class, 'update'])->name('modifiers.update');
         Route::delete('/modifiers/{modifier}', [ModifierController::class, 'destroy'])->name('modifiers.destroy');
+
+        Route::post('/vouchers', [VoucherController::class, 'store'])->name('vouchers.store');
+        Route::put('/vouchers/{voucher}', [VoucherController::class, 'update'])->name('vouchers.update');
+        Route::delete('/vouchers/{voucher}', [VoucherController::class, 'destroy'])->name('vouchers.destroy');
     });
 
 Route::middleware(['auth', 'role:admin,kasir'])->group(function () {

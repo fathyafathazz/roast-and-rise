@@ -8,6 +8,7 @@ use App\Enums\PaymentStatus;
 use App\Http\Controllers\Controller;
 use App\Models\Order;
 use App\Services\OrderCancellationService;
+use App\Services\PointService;
 use App\Services\QueueNumberService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -21,10 +22,11 @@ class OrderManagementController extends Controller
         Request $request,
         Order $order,
         QueueNumberService $queueService,
+        PointService $pointService,
     ): RedirectResponse {
         Gate::authorize('verifyPayment', $order);
 
-        DB::transaction(function () use ($request, $order, $queueService): void {
+        DB::transaction(function () use ($request, $order, $queueService, $pointService): void {
             $locked = Order::query()->whereKey($order->id)->lockForUpdate()->firstOrFail();
 
             if ($locked->payment_status === PaymentStatus::Paid) {
@@ -52,6 +54,7 @@ class OrderManagementController extends Controller
             }
 
             $locked->update($updates);
+            $pointService->earnForPaidOrder($locked);
         });
 
         return back()->with('success', 'Pembayaran berhasil diverifikasi.');

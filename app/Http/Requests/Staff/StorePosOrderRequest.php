@@ -22,6 +22,7 @@ class StorePosOrderRequest extends FormRequest
             'customer_phone' => ['nullable', 'string', 'max:25'],
             'order_type' => ['required', 'string', Rule::in(['dine_in', 'takeaway', 'delivery'])],
             'payment_method' => ['required', 'string', Rule::in(['cash', 'qris_manual', 'transfer_manual'])],
+            'voucher_code' => ['nullable', 'string', 'max:40'],
             'notes' => ['nullable', 'string', 'max:500'],
             'items' => ['required', 'array', 'min:1', 'max:50'],
             'items.*.product_id' => ['required', 'integer', 'exists:products,id'],

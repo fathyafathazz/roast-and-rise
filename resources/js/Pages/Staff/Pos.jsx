@@ -29,6 +29,7 @@ export default function Pos({ todayWib, categories, products, queueOrders }) {
     const [customerPhone, setCustomerPhone] = useState('');
     const [orderType, setOrderType] = useState('dine_in');
     const [paymentMethod, setPaymentMethod] = useState('cash');
+    const [voucherCode, setVoucherCode] = useState('');
     const [notes, setNotes] = useState('');
     const [submitting, setSubmitting] = useState(false);
 
@@ -81,6 +82,7 @@ export default function Pos({ todayWib, categories, products, queueOrders }) {
                 customer_phone: customerPhone,
                 order_type: orderType,
                 payment_method: paymentMethod,
+                voucher_code: voucherCode.trim() || null,
                 notes,
                 items: cart.map((item) => ({
                     product_id: item.product.id,
@@ -94,6 +96,7 @@ export default function Pos({ todayWib, categories, products, queueOrders }) {
                     setCart([]);
                     setCustomerName('Tamu Kedai');
                     setCustomerPhone('');
+                    setVoucherCode('');
                     setNotes('');
                 },
                 onFinish: () => setSubmitting(false),
@@ -357,6 +360,14 @@ export default function Pos({ todayWib, categories, products, queueOrders }) {
                                     value={customerPhone}
                                     onChange={(e) => setCustomerPhone(e.target.value)}
                                     className="w-full rounded-xl border border-[#EAE3D9] bg-[#FAF7F2] px-3 py-2 text-sm tabular-nums"
+                                />
+
+                                <input
+                                    type="text"
+                                    placeholder="Kode voucher (opsional)"
+                                    value={voucherCode}
+                                    onChange={(e) => setVoucherCode(e.target.value.toUpperCase())}
+                                    className="w-full rounded-xl border border-[#EAE3D9] bg-[#FAF7F2] px-3 py-2 font-mono text-sm uppercase"
                                 />
 
                                 {Object.keys(errors ?? {}).length > 0 && (
