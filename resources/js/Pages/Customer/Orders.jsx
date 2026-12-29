@@ -30,41 +30,43 @@ export default function Orders({ orders }) {
     return (
         <>
             <Head title="Pesanan Saya" />
-            <div className="min-h-screen bg-[#EFE6D8]/50">
-                <div className="mx-auto min-h-screen max-w-lg border-x border-[#EAE3D9] bg-[#FAF7F2]">
-                    <header className="flex items-center gap-3 border-b border-[#EAE3D9] px-4 py-4">
+            <div className="min-h-screen bg-[#FAF7F2] text-[#2B1D16]">
+                <header className="border-b border-[#EAE3D9] bg-white">
+                    <div className="mx-auto flex max-w-6xl items-center gap-3 px-4 py-4 sm:px-6 lg:px-8">
                         <Link
                             href="/menu"
                             aria-label="Kembali ke menu"
-                            className="inline-flex h-8 w-8 items-center justify-center rounded-full border border-[#EAE3D9] bg-white"
+                            className="inline-flex h-9 w-9 items-center justify-center rounded-full border border-[#EAE3D9] bg-[#FAF7F2]"
                         >
                             <ArrowLeft className="h-4 w-4" />
                         </Link>
                         <div>
-                            <h1 className="font-serif text-lg font-semibold text-[#2B1D16]">
+                            <h1 className="font-serif text-lg font-semibold text-[#2B1D16] sm:text-xl">
                                 Riwayat Pesanan
                             </h1>
                             <p className="text-xs text-[#2B1D16]/65">
                                 Daftar transaksi akun Anda
                             </p>
                         </div>
-                    </header>
+                    </div>
+                </header>
 
-                    <main className="space-y-3 p-4">
-                        {orders.length === 0 ? (
-                            <div className="rounded-2xl border border-[#EAE3D9] bg-white p-8 text-center">
-                                <p className="text-sm text-[#2B1D16]/70">
-                                    Belum ada pesanan yang tercatat.
-                                </p>
-                                <Link
-                                    href="/menu"
-                                    className="mt-4 inline-block rounded-full bg-[#1B3B2B] px-5 py-2 text-xs font-semibold text-white"
-                                >
-                                    Pesan Sekarang
-                                </Link>
-                            </div>
-                        ) : (
-                            orders.map((order) => (
+                <main className="mx-auto max-w-6xl p-4 sm:px-6 lg:px-8">
+                    {orders.length === 0 ? (
+                        <div className="rounded-2xl border border-[#EAE3D9] bg-white p-8 text-center">
+                            <p className="text-sm text-[#2B1D16]/70">
+                                Belum ada pesanan yang tercatat.
+                            </p>
+                            <Link
+                                href="/menu"
+                                className="mt-4 inline-block rounded-full bg-[#1B3B2B] px-5 py-2 text-xs font-semibold text-white"
+                            >
+                                Pesan Sekarang
+                            </Link>
+                        </div>
+                    ) : (
+                        <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
+                            {orders.map((order) => (
                                 <Link
                                     key={order.id}
                                     href={`/orders/${order.id}`}
@@ -95,10 +97,10 @@ export default function Orders({ orders }) {
                                         </span>
                                     </div>
                                 </Link>
-                            ))
-                        )}
-                    </main>
-                </div>
+                            ))}
+                        </div>
+                    )}
+                </main>
             </div>
         </>
     );

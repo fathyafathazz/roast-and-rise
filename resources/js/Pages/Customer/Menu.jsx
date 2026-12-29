@@ -91,104 +91,117 @@ export default function Menu({ categories, products, filters }) {
         <>
             <Head title="Katalog & Pesan" />
 
-            <div className="min-h-screen bg-[#EFE6D8]/50">
-                {/* Mobile-first centered viewport */}
-                <div className="mx-auto flex min-h-screen max-w-lg flex-col border-x border-[#EAE3D9] bg-[#FAF7F2] pb-24">
-                    {/* Top Bar */}
-                    <header className="sticky top-0 z-30 border-b border-[#EAE3D9] bg-[#FAF7F2]/95 px-4 py-3.5 backdrop-blur-sm">
-                        <div className="flex items-center justify-between">
-                            <div className="flex items-center gap-2.5">
+            <div className="min-h-screen bg-[#FAF7F2] pb-24 text-[#2B1D16]">
+                {/* Sticky Top Bar */}
+                <header className="sticky top-0 z-30 border-b border-[#EAE3D9] bg-[#FAF7F2]/95 backdrop-blur-sm">
+                    <div className="mx-auto max-w-6xl px-4 py-3.5 sm:px-6 lg:px-8">
+                        <div className="flex items-center justify-between gap-4">
+                            <div className="flex items-center gap-3">
                                 <Link
                                     href="/"
                                     aria-label="Kembali ke beranda"
-                                    className="inline-flex h-8 w-8 items-center justify-center rounded-full border border-[#EAE3D9] bg-white text-[#2B1D16]"
+                                    className="inline-flex h-9 w-9 items-center justify-center rounded-full border border-[#EAE3D9] bg-white text-[#2B1D16]"
                                 >
                                     <ArrowLeft className="h-4 w-4" />
                                 </Link>
                                 <div>
-                                    <p className="font-serif text-lg font-bold tracking-tight text-[#2B1D16]">
+                                    <p className="font-serif text-lg font-bold tracking-tight sm:text-xl">
                                         ROAST <span className="text-[#C47344]">&amp;</span> RISE
                                     </p>
-                                    <p className="text-[11px] text-[#2B1D16]/65">
+                                    <p className="text-xs text-[#2B1D16]/65">
                                         {auth?.user ? `Halo, ${auth.user.name}` : 'Pesan Kopi & Bakery'}
                                     </p>
                                 </div>
                             </div>
 
-                            {auth?.user ? (
-                                <Link
-                                    href="/orders"
-                                    className="inline-flex items-center gap-1.5 rounded-full border border-[#EAE3D9] bg-white px-3 py-1.5 text-xs font-semibold text-[#1B3B2B]"
-                                >
-                                    <ReceiptText className="h-3.5 w-3.5" />
-                                    Pesanan
-                                </Link>
-                            ) : (
-                                <Link
-                                    href="/login"
-                                    className="rounded-full border border-[#EAE3D9] bg-white px-3.5 py-1.5 text-xs font-semibold text-[#2B1D16]"
-                                >
-                                    Masuk
-                                </Link>
-                            )}
+                            <div className="flex items-center gap-2.5">
+                                {totalItems > 0 && (
+                                    <button
+                                        type="button"
+                                        onClick={() => setCartOpen(true)}
+                                        className="hidden items-center gap-2 rounded-full bg-[#1B3B2B] px-4 py-2 text-xs font-semibold text-white tabular-nums sm:inline-flex"
+                                    >
+                                        <ShoppingBag className="h-3.5 w-3.5" />
+                                        Keranjang ({totalItems}) · {formatRupiah(totalAmount)}
+                                    </button>
+                                )}
+
+                                {auth?.user ? (
+                                    <Link
+                                        href="/orders"
+                                        className="inline-flex items-center gap-1.5 rounded-full border border-[#EAE3D9] bg-white px-3.5 py-2 text-xs font-semibold text-[#1B3B2B]"
+                                    >
+                                        <ReceiptText className="h-3.5 w-3.5" />
+                                        Pesanan
+                                    </Link>
+                                ) : (
+                                    <Link
+                                        href="/login"
+                                        className="rounded-full border border-[#EAE3D9] bg-white px-4 py-2 text-xs font-semibold text-[#2B1D16]"
+                                    >
+                                        Masuk
+                                    </Link>
+                                )}
+                            </div>
                         </div>
 
-                        {/* Search */}
-                        <div className="relative mt-3">
-                            <Search className="absolute top-1/2 left-3.5 h-4 w-4 -translate-y-1/2 text-[#2B1D16]/45" />
-                            <input
-                                type="search"
-                                placeholder="Cari kopi, matcha, atau croissant..."
-                                value={search}
-                                onChange={(e) => setSearch(e.target.value)}
-                                className="w-full rounded-full border border-[#EAE3D9] bg-white py-2 pr-4 pl-10 text-sm focus:border-[#1B3B2B] focus:outline-none"
-                            />
-                        </div>
+                        <div className="mt-3 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+                            <div className="relative sm:w-80">
+                                <Search className="absolute top-1/2 left-3.5 h-4 w-4 -translate-y-1/2 text-[#2B1D16]/45" />
+                                <input
+                                    type="search"
+                                    placeholder="Cari kopi, matcha, atau croissant..."
+                                    value={search}
+                                    onChange={(e) => setSearch(e.target.value)}
+                                    className="w-full rounded-full border border-[#EAE3D9] bg-white py-2 pr-4 pl-10 text-sm focus:border-[#1B3B2B] focus:outline-none"
+                                />
+                            </div>
 
-                        {/* Category Filter Pills */}
-                        <div className="mt-3 flex gap-2 overflow-x-auto pb-1">
-                            <button
-                                type="button"
-                                onClick={() => setSelectedCategory('all')}
-                                className={`shrink-0 rounded-full px-3.5 py-1.5 text-xs font-semibold ${
-                                    selectedCategory === 'all'
-                                        ? 'bg-[#1B3B2B] text-white'
-                                        : 'border border-[#EAE3D9] bg-white text-[#2B1D16]'
-                                }`}
-                            >
-                                Semua
-                            </button>
-                            {categories.map((cat) => (
+                            <div className="flex gap-2 overflow-x-auto pb-1 sm:pb-0">
                                 <button
-                                    key={cat.id}
                                     type="button"
-                                    onClick={() => setSelectedCategory(cat.slug)}
+                                    onClick={() => setSelectedCategory('all')}
                                     className={`shrink-0 rounded-full px-3.5 py-1.5 text-xs font-semibold ${
-                                        selectedCategory === cat.slug
+                                        selectedCategory === 'all'
                                             ? 'bg-[#1B3B2B] text-white'
                                             : 'border border-[#EAE3D9] bg-white text-[#2B1D16]'
                                     }`}
                                 >
-                                    {cat.name}
+                                    Semua
                                 </button>
-                            ))}
+                                {categories.map((cat) => (
+                                    <button
+                                        key={cat.id}
+                                        type="button"
+                                        onClick={() => setSelectedCategory(cat.slug)}
+                                        className={`shrink-0 rounded-full px-3.5 py-1.5 text-xs font-semibold ${
+                                            selectedCategory === cat.slug
+                                                ? 'bg-[#1B3B2B] text-white'
+                                                : 'border border-[#EAE3D9] bg-white text-[#2B1D16]'
+                                        }`}
+                                    >
+                                        {cat.name}
+                                    </button>
+                                ))}
+                            </div>
                         </div>
-                    </header>
+                    </div>
+                </header>
 
+                <div className="mx-auto max-w-6xl px-4 pt-5 sm:px-6 lg:px-8">
                     {flash?.success && (
-                        <div className="mx-4 mt-4 rounded-2xl border border-[#1B3B2B]/20 bg-[#1B3B2B]/10 px-4 py-3 text-xs font-medium text-[#1B3B2B]">
+                        <div className="mb-4 rounded-2xl border border-[#1B3B2B]/20 bg-[#1B3B2B]/10 px-4 py-3 text-xs font-medium text-[#1B3B2B]">
                             {flash.success}
                         </div>
                     )}
 
-                    {/* Product List */}
-                    <main className="flex-1 space-y-3 px-4 pt-4">
-                        {filteredProducts.length === 0 ? (
-                            <p className="py-12 text-center text-sm text-[#2B1D16]/60">
-                                Menu tidak ditemukan untuk pencarian ini.
-                            </p>
-                        ) : (
-                            filteredProducts.map((product) => {
+                    {filteredProducts.length === 0 ? (
+                        <p className="py-16 text-center text-sm text-[#2B1D16]/60">
+                            Menu tidak ditemukan untuk pencarian ini.
+                        </p>
+                    ) : (
+                        <main className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
+                            {filteredProducts.map((product) => {
                                 const soldOut =
                                     !product.is_available ||
                                     (product.track_stock && product.stock <= 0);
@@ -196,7 +209,7 @@ export default function Menu({ categories, products, filters }) {
                                 return (
                                     <article
                                         key={product.id}
-                                        className="flex items-center justify-between gap-3.5 rounded-2xl border border-[#EAE3D9] bg-white p-3.5"
+                                        className="flex items-center justify-between gap-3.5 rounded-2xl border border-[#EAE3D9] bg-white p-4"
                                     >
                                         <div className="flex items-center gap-3.5">
                                             <img
@@ -238,14 +251,14 @@ export default function Menu({ categories, products, filters }) {
                                         </button>
                                     </article>
                                 );
-                            })
-                        )}
-                    </main>
+                            })}
+                        </main>
+                    )}
                 </div>
 
-                {/* Sticky Bottom Cart Bar */}
+                {/* Sticky Bottom Cart Bar (Mobile) */}
                 {totalItems > 0 && (
-                    <div className="fixed inset-x-0 bottom-4 z-40 mx-auto max-w-lg px-4">
+                    <div className="fixed inset-x-0 bottom-4 z-40 mx-auto max-w-lg px-4 sm:hidden">
                         <button
                             type="button"
                             onClick={() => setCartOpen(true)}

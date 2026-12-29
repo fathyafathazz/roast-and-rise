@@ -32,14 +32,14 @@ class OrderCancellationService
         return $cancelledCount;
     }
 
-    public function cancelOrder(Order $order, ?string $reason = null): bool
+    public function cancelOrder(Order $order, ?string $reason = null, bool $allowPaid = false): bool
     {
-        return $this->cancelById($order->id, $reason);
+        return $this->cancelById($order->id, $reason, $allowPaid);
     }
 
-    protected function cancelById(int $orderId, ?string $reason = null): bool
+    protected function cancelById(int $orderId, ?string $reason = null, bool $allowPaid = false): bool
     {
-        return DB::transaction(function () use ($orderId, $reason): bool {
+        return DB::transaction(function () use ($orderId, $reason, $allowPaid): bool {
             $lockedOrder = Order::query()
                 ->whereKey($orderId)
                 ->with('items')
@@ -51,7 +51,7 @@ class OrderCancellationService
             }
 
             if (
-                $lockedOrder->payment_status === PaymentStatus::Paid
+                (! $allowPaid && $lockedOrder->payment_status === PaymentStatus::Paid)
                 || $lockedOrder->order_status === OrderStatus::Cancelled
             ) {
                 return false;
@@ -85,7 +85,9 @@ class OrderCancellationService
             }
 
             $updates = [
-                'payment_status' => PaymentStatus::Cancelled,
+                'payment_status' => $lockedOrder->payment_status === PaymentStatus::Paid
+                    ? PaymentStatus::Refunded
+                    : PaymentStatus::Cancelled,
                 'order_status' => OrderStatus::Cancelled,
                 'cancelled_at' => now(),
             ];

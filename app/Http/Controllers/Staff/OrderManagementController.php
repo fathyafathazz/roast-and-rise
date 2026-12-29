@@ -8,6 +8,7 @@ use App\Enums\PaymentStatus;
 use App\Http\Controllers\Controller;
 use App\Models\Order;
 use App\Services\OrderCancellationService;
+use App\Services\QueueNumberService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -16,11 +17,14 @@ use Illuminate\Validation\Rule;
 
 class OrderManagementController extends Controller
 {
-    public function verifyPayment(Request $request, Order $order): RedirectResponse
-    {
+    public function verifyPayment(
+        Request $request,
+        Order $order,
+        QueueNumberService $queueService,
+    ): RedirectResponse {
         Gate::authorize('verifyPayment', $order);
 
-        DB::transaction(function () use ($request, $order): void {
+        DB::transaction(function () use ($request, $order, $queueService): void {
             $locked = Order::query()->whereKey($order->id)->lockForUpdate()->firstOrFail();
 
             if ($locked->payment_status === PaymentStatus::Paid) {
@@ -41,10 +45,58 @@ class OrderManagementController extends Controller
                 $updates['delivery_status'] = DeliveryStatus::Preparing;
             }
 
+            if (! $locked->queue_number) {
+                $queue = $queueService->next();
+                $updates['queue_date'] = $queue['queue_date'];
+                $updates['queue_number'] = $queue['queue_number'];
+            }
+
             $locked->update($updates);
         });
 
         return back()->with('success', 'Pembayaran berhasil diverifikasi.');
+    }
+
+    public function updateOrderStatus(
+        Request $request,
+        Order $order,
+        OrderCancellationService $cancellationService,
+    ): RedirectResponse {
+        Gate::authorize('updateStatus', $order);
+
+        $validated = $request->validate([
+            'order_status' => [
+                'required',
+                'string',
+                Rule::in(['pending', 'preparing', 'processing', 'ready', 'completed', 'cancelled']),
+            ],
+        ]);
+
+        $rawStatus = $validated['order_status'] === 'preparing'
+            ? OrderStatus::Processing->value
+            : $validated['order_status'];
+
+        $target = OrderStatus::from($rawStatus);
+
+        if ($target === OrderStatus::Cancelled) {
+            $cancellationService->cancelOrder($order, 'Dibatalkan melalui papan antrean.', true);
+
+            return back()->with('success', 'Order dibatalkan dan stok dikembalikan.');
+        }
+
+        $updates = ['order_status' => $target];
+
+        if ($target === OrderStatus::Ready && ! $order->ready_at) {
+            $updates['ready_at'] = now();
+        }
+
+        if ($target === OrderStatus::Completed && ! $order->completed_at) {
+            $updates['completed_at'] = now();
+        }
+
+        $order->update($updates);
+
+        return back()->with('success', 'Status antrean order berhasil diperbarui.');
     }
 
     public function updateDeliveryStatus(
@@ -65,7 +117,7 @@ class OrderManagementController extends Controller
         $target = DeliveryStatus::from($validated['delivery_status']);
 
         if ($target === DeliveryStatus::Cancelled) {
-            $cancellationService->cancelOrder($order, 'Dibatalkan oleh staf kedai.');
+            $cancellationService->cancelOrder($order, 'Dibatalkan oleh staf kedai.', true);
 
             return back()->with('success', 'Pesanan delivery dibatalkan dan stok dikembalikan.');
         }

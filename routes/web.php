@@ -12,6 +12,7 @@ use App\Http\Controllers\Customer\OrderController;
 use App\Http\Controllers\Customer\PaymentController;
 use App\Http\Controllers\LandingController;
 use App\Http\Controllers\Staff\OrderManagementController;
+use App\Http\Controllers\Staff\PosController;
 use App\Http\Controllers\Webhook\DokuWebhookController;
 use Illuminate\Support\Facades\Route;
 
@@ -33,6 +34,8 @@ Route::middleware(['auth', 'role:admin,kasir'])
     ->group(function () {
         Route::patch('/orders/{order}/verify-payment', [OrderManagementController::class, 'verifyPayment'])
             ->name('orders.verify-payment');
+        Route::patch('/orders/{order}/status', [OrderManagementController::class, 'updateOrderStatus'])
+            ->name('orders.status');
         Route::patch('/orders/{order}/delivery-status', [OrderManagementController::class, 'updateDeliveryStatus'])
             ->name('orders.delivery-status');
     });
@@ -77,6 +80,7 @@ Route::middleware(['auth', 'role:admin'])
         Route::delete('/modifiers/{modifier}', [ModifierController::class, 'destroy'])->name('modifiers.destroy');
     });
 
-Route::middleware(['auth', 'role:admin,kasir'])->get('/pos', function () {
-    return response()->json(['area' => 'pos']);
-})->name('pos.index');
+Route::middleware(['auth', 'role:admin,kasir'])->group(function () {
+    Route::get('/pos', [PosController::class, 'index'])->name('pos.index');
+    Route::post('/pos/orders', [PosController::class, 'store'])->name('pos.orders.store');
+});

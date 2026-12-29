@@ -101,14 +101,14 @@ export function CustomizeSheet({ product, onClose, onAddToCart }) {
 
     return (
         <div
-            className="fixed inset-0 z-50 flex items-end justify-center bg-[#2B1D16]/55 sm:items-center"
+            className="fixed inset-0 z-50 flex items-end justify-center bg-[#2B1D16]/55 sm:items-stretch sm:justify-end"
             onClick={onClose}
             role="dialog"
             aria-modal="true"
         >
             <div
                 onClick={(e) => e.stopPropagation()}
-                className="max-h-[88vh] w-full max-w-lg overflow-y-auto rounded-t-3xl border border-[#EAE3D9] bg-[#FAF7F2] sm:rounded-3xl"
+                className="max-h-[88vh] w-full max-w-lg overflow-y-auto rounded-t-3xl border border-[#EAE3D9] bg-[#FAF7F2] sm:h-full sm:max-h-none sm:max-w-md sm:rounded-none sm:rounded-l-3xl"
             >
                 <div className="relative bg-[#EFE6D8] px-5 pt-5 pb-4">
                     <button

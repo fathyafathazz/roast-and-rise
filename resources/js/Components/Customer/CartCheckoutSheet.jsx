@@ -75,14 +75,14 @@ export function CartCheckoutSheet({
 
     return (
         <div
-            className="fixed inset-0 z-50 flex items-end justify-center bg-[#2B1D16]/55 sm:items-center"
+            className="fixed inset-0 z-50 flex items-end justify-center bg-[#2B1D16]/55 sm:items-stretch sm:justify-end"
             onClick={onClose}
             role="dialog"
             aria-modal="true"
         >
             <div
                 onClick={(e) => e.stopPropagation()}
-                className="max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-t-3xl border border-[#EAE3D9] bg-[#FAF7F2] p-5 sm:rounded-3xl"
+                className="max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-t-3xl border border-[#EAE3D9] bg-[#FAF7F2] p-5 sm:h-full sm:max-h-none sm:max-w-md sm:rounded-none sm:rounded-l-3xl"
             >
                 <div className="flex items-center justify-between border-b border-[#EAE3D9] pb-3">
                     <h3 className="font-serif text-xl font-semibold text-[#2B1D16]">
