@@ -53,9 +53,8 @@ class AuthController extends Controller
             'user' => 'pelanggan@roastandrise.test',
         ];
 
-        $user = User::where('email', $demoEmails[$validated['role']])
-            ->orWhere('role', $validated['role'])
-            ->firstOrFail();
+        $user = User::where('email', $demoEmails[$validated['role']])->first()
+            ?? User::where('role', $validated['role'])->firstOrFail();
 
         Auth::login($user);
         $request->session()->regenerate();

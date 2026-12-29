@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Customer;
 
+use App\Enums\DeliveryStatus;
 use App\Enums\OrderStatus;
 use App\Enums\PaymentStatus;
 use App\Http\Controllers\Controller;
@@ -11,6 +12,7 @@ use App\Models\Order;
 use App\Models\OrderItem;
 use App\Models\OrderItemModifier;
 use App\Models\Product;
+use App\Services\Payment\PaymentGatewayManager;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -44,15 +46,17 @@ class OrderController extends Controller
 
         return Inertia::render('Customer/OrderDetail', [
             'order' => $order,
+            'paymentDriver' => config('roast.payment_driver', 'manual'),
+            'demoMode' => config('roast.demo_mode', false),
         ]);
     }
 
-    public function store(StoreOrderRequest $request): RedirectResponse|JsonResponse
+    public function store(StoreOrderRequest $request, PaymentGatewayManager $paymentManager): RedirectResponse|JsonResponse
     {
         $validated = $request->validated();
         $idempotencyKey = $validated['idempotency_key'];
 
-        $order = DB::transaction(function () use ($validated, $idempotencyKey, $request): Order {
+        $order = DB::transaction(function () use ($validated, $idempotencyKey, $request, $paymentManager): Order {
             $existing = Order::query()
                 ->where('idempotency_key', $idempotencyKey)
                 ->first();
@@ -156,11 +160,13 @@ class OrderController extends Controller
                 'channel' => 'web',
                 'payment_status' => PaymentStatus::Unpaid,
                 'order_status' => OrderStatus::Pending,
+                'delivery_status' => $validated['order_type'] === 'delivery' ? DeliveryStatus::Pending : null,
                 'subtotal' => $subtotal,
                 'discount_amount' => 0,
                 'delivery_fee' => 0,
                 'total_amount' => $subtotal,
                 'notes' => $validated['notes'] ?? null,
+                'expires_at' => now()->addMinutes((int) config('roast.payment_expiry_minutes', 15)),
             ]);
 
             foreach ($preparedItems as $prepared) {
@@ -185,6 +191,10 @@ class OrderController extends Controller
                         'price_delta' => $modifier->price_delta,
                     ]);
                 }
+            }
+
+            if (! $order->payment_reference) {
+                $paymentManager->driver()->initiate($order);
             }
 
             return $order;

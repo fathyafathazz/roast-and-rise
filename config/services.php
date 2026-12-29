@@ -41,4 +41,10 @@ return [
         'redirect' => env('GOOGLE_REDIRECT_URI', '/auth/google/callback'),
     ],
 
+    'doku' => [
+        'client_id' => env('DOKU_CLIENT_ID', 'sandbox-client'),
+        'secret_key' => env('DOKU_SECRET_KEY', 'sandbox-secret-key'),
+        'sandbox_url' => env('DOKU_SANDBOX_URL', 'https://sandbox.doku.com/checkout'),
+    ],
+
 ];

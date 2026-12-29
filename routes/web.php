@@ -9,22 +9,39 @@ use App\Http\Controllers\Auth\AuthController;
 use App\Http\Controllers\Auth\GoogleAuthController;
 use App\Http\Controllers\Customer\MenuController;
 use App\Http\Controllers\Customer\OrderController;
+use App\Http\Controllers\Customer\PaymentController;
 use App\Http\Controllers\LandingController;
+use App\Http\Controllers\Staff\OrderManagementController;
+use App\Http\Controllers\Webhook\DokuWebhookController;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/', [LandingController::class, 'index'])->name('landing');
 Route::get('/menu', [MenuController::class, 'index'])->name('menu.index');
 Route::post('/orders', [OrderController::class, 'store'])->name('orders.store');
+Route::post('/webhooks/doku', [DokuWebhookController::class, 'handle'])->name('webhooks.doku');
 
 Route::middleware('auth')->group(function () {
     Route::get('/orders', [OrderController::class, 'index'])->name('orders.index');
     Route::get('/orders/{order}', [OrderController::class, 'show'])->name('orders.show');
+    Route::post('/orders/{order}/pay', [PaymentController::class, 'initiate'])->name('orders.pay');
+    Route::post('/orders/{order}/proof', [PaymentController::class, 'submitProof'])->name('orders.proof');
 });
+
+Route::middleware(['auth', 'role:admin,kasir'])
+    ->prefix('staff')
+    ->name('staff.')
+    ->group(function () {
+        Route::patch('/orders/{order}/verify-payment', [OrderManagementController::class, 'verifyPayment'])
+            ->name('orders.verify-payment');
+        Route::patch('/orders/{order}/delivery-status', [OrderManagementController::class, 'updateDeliveryStatus'])
+            ->name('orders.delivery-status');
+    });
+
+Route::post('/auth/demo', [AuthController::class, 'quickDemoLogin'])->name('auth.demo');
 
 Route::middleware('guest')->group(function () {
     Route::get('/login', [AuthController::class, 'showLogin'])->name('login');
     Route::post('/login', [AuthController::class, 'login'])->name('login.store');
-    Route::post('/auth/demo', [AuthController::class, 'quickDemoLogin'])->name('auth.demo');
 
     Route::get('/auth/google/redirect', [GoogleAuthController::class, 'redirect'])->name('auth.google.redirect');
     Route::get('/auth/google/callback', [GoogleAuthController::class, 'callback'])->name('auth.google.callback');

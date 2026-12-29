@@ -1,5 +1,5 @@
-import { Head, Link } from '@inertiajs/react';
-import { ArrowLeft } from 'lucide-react';
+import { Head, Link, router, useForm, usePage } from '@inertiajs/react';
+import { ArrowLeft, CheckCircle2, Clock, Truck } from 'lucide-react';
 
 function formatRupiah(amount) {
     return new Intl.NumberFormat('id-ID', {
@@ -10,7 +10,33 @@ function formatRupiah(amount) {
     }).format(amount);
 }
 
-export default function OrderDetail({ order }) {
+const DELIVERY_STEPS = [
+    { value: 'pending', label: 'Menunggu' },
+    { value: 'preparing', label: 'Diracik' },
+    { value: 'out_for_delivery', label: 'Diantar Kurir' },
+    { value: 'completed', label: 'Selesai' },
+];
+
+export default function OrderDetail({ order, paymentDriver, demoMode }) {
+    const { auth, flash } = usePage().props;
+    const isStaff = auth?.user?.role === 'admin' || auth?.user?.role === 'kasir';
+
+    const proofForm = useForm({
+        proof_note: order.payment_proof_note ?? '',
+        proof_file: null,
+    });
+
+    const submitProof = (e) => {
+        e.preventDefault();
+        proofForm.post(`/orders/${order.id}/proof`, {
+            forceFormData: true,
+        });
+    };
+
+    const switchMethod = (paymentMethod) => {
+        router.post(`/orders/${order.id}/pay`, { payment_method: paymentMethod });
+    };
+
     return (
         <>
             <Head title={`Pesanan ${order.order_number}`} />
@@ -33,6 +59,12 @@ export default function OrderDetail({ order }) {
                     </header>
 
                     <main className="space-y-4 p-4">
+                        {flash?.success && (
+                            <div className="rounded-2xl border border-[#1B3B2B]/20 bg-[#1B3B2B]/10 px-4 py-3 text-xs font-medium text-[#1B3B2B]">
+                                {flash.success}
+                            </div>
+                        )}
+
                         <div className="grid grid-cols-2 gap-3 rounded-2xl border border-[#EAE3D9] bg-white p-4 text-xs">
                             <div>
                                 <p className="text-[#2B1D16]/60">Status Pembayaran</p>
@@ -47,6 +79,148 @@ export default function OrderDetail({ order }) {
                                 </p>
                             </div>
                         </div>
+
+                        {order.order_type === 'delivery' && order.delivery_status && (
+                            <div className="rounded-2xl border border-[#EAE3D9] bg-white p-4">
+                                <div className="flex items-center gap-2 text-xs font-semibold text-[#1B3B2B]">
+                                    <Truck className="h-4 w-4" />
+                                    Status Delivery Mandiri: <span className="uppercase">{order.delivery_status}</span>
+                                </div>
+                                <div className="mt-3 grid grid-cols-4 gap-1.5 text-center text-[10px] font-semibold">
+                                    {DELIVERY_STEPS.map((step) => (
+                                        <div
+                                            key={step.value}
+                                            className={`rounded-lg px-1.5 py-2 ${
+                                                order.delivery_status === step.value
+                                                    ? 'bg-[#1B3B2B] text-white'
+                                                    : 'bg-[#FAF7F2] text-[#2B1D16]/65'
+                                            }`}
+                                        >
+                                            {step.label}
+                                        </div>
+                                    ))}
+                                </div>
+                            </div>
+                        )}
+
+                        {order.payment_status !== 'paid' && order.payment_status !== 'cancelled' && (
+                            <div className="space-y-3 rounded-2xl border border-[#EAE3D9] bg-white p-4">
+                                <div className="flex items-center justify-between text-xs">
+                                    <span className="font-semibold text-[#2B1D16]">
+                                        Pembayaran ({paymentDriver === 'sandbox' ? 'DOKU Sandbox' : 'Manual'})
+                                    </span>
+                                    {order.expires_at && (
+                                        <span className="inline-flex items-center gap-1 text-[#C47344] tabular-nums">
+                                            <Clock className="h-3.5 w-3.5" />
+                                            Batas: {new Date(order.expires_at).toLocaleTimeString('id-ID')}
+                                        </span>
+                                    )}
+                                </div>
+
+                                {paymentDriver === 'sandbox' && order.payment_url ? (
+                                    <div className="rounded-xl bg-[#FAF7F2] p-3 text-xs">
+                                        <p className="text-[#2B1D16]/75">
+                                            Ref: <span className="font-mono font-semibold">{order.payment_reference}</span>
+                                        </p>
+                                        <a
+                                            href={order.payment_url}
+                                            target="_blank"
+                                            rel="noreferrer"
+                                            className="mt-2 inline-block rounded-full bg-[#1B3B2B] px-4 py-2 font-semibold text-white"
+                                        >
+                                            Buka Checkout DOKU Sandbox
+                                        </a>
+                                    </div>
+                                ) : (
+                                    <>
+                                        <div className="flex gap-2 text-xs">
+                                            <button
+                                                type="button"
+                                                onClick={() => switchMethod('qris_manual')}
+                                                className={`rounded-full px-3 py-1.5 font-semibold ${
+                                                    order.payment_method === 'qris_manual'
+                                                        ? 'bg-[#1B3B2B] text-white'
+                                                        : 'border border-[#EAE3D9] bg-[#FAF7F2]'
+                                                }`}
+                                            >
+                                                QRIS Statis
+                                            </button>
+                                            <button
+                                                type="button"
+                                                onClick={() => switchMethod('transfer_manual')}
+                                                className={`rounded-full px-3 py-1.5 font-semibold ${
+                                                    order.payment_method === 'transfer_manual'
+                                                        ? 'bg-[#1B3B2B] text-white'
+                                                        : 'border border-[#EAE3D9] bg-[#FAF7F2]'
+                                                }`}
+                                            >
+                                                Transfer Bank
+                                            </button>
+                                        </div>
+
+                                        <form onSubmit={submitProof} className="space-y-2.5 pt-1">
+                                            <input
+                                                type="text"
+                                                placeholder="Catatan bukti bayar (misal: BCA a.n. Nadia)"
+                                                value={proofForm.data.proof_note}
+                                                onChange={(e) => proofForm.setData('proof_note', e.target.value)}
+                                                className="w-full rounded-xl border border-[#EAE3D9] bg-[#FAF7F2] px-3 py-2 text-xs"
+                                            />
+                                            {!demoMode && (
+                                                <input
+                                                    type="file"
+                                                    accept="image/*"
+                                                    onChange={(e) =>
+                                                        proofForm.setData('proof_file', e.target.files?.[0] ?? null)
+                                                    }
+                                                    className="block w-full text-xs"
+                                                />
+                                            )}
+                                            <button
+                                                type="submit"
+                                                disabled={proofForm.processing}
+                                                className="w-full rounded-full bg-[#C47344] px-4 py-2 text-xs font-semibold text-white"
+                                            >
+                                                Kirim Konfirmasi Pembayaran
+                                            </button>
+                                        </form>
+                                    </>
+                                )}
+                            </div>
+                        )}
+
+                        {isStaff && (
+                            <div className="space-y-2 rounded-2xl border border-[#1B3B2B]/30 bg-[#1B3B2B]/5 p-4">
+                                <p className="text-xs font-semibold text-[#1B3B2B]">Kontrol Staf (Admin/Kasir)</p>
+                                <div className="flex flex-wrap gap-2">
+                                    {order.payment_status !== 'paid' && (
+                                        <button
+                                            type="button"
+                                            onClick={() => router.patch(`/staff/orders/${order.id}/verify-payment`)}
+                                            className="inline-flex items-center gap-1 rounded-full bg-[#1B3B2B] px-3 py-1.5 text-xs font-semibold text-white"
+                                        >
+                                            <CheckCircle2 className="h-3.5 w-3.5" />
+                                            Verifikasi Lunas
+                                        </button>
+                                    )}
+                                    {order.order_type === 'delivery' &&
+                                        ['preparing', 'out_for_delivery', 'completed', 'cancelled'].map((status) => (
+                                            <button
+                                                key={status}
+                                                type="button"
+                                                onClick={() =>
+                                                    router.patch(`/staff/orders/${order.id}/delivery-status`, {
+                                                        delivery_status: status,
+                                                    })
+                                                }
+                                                className="rounded-full border border-[#EAE3D9] bg-white px-3 py-1.5 text-xs font-semibold"
+                                            >
+                                                {status}
+                                            </button>
+                                        ))}
+                                </div>
+                            </div>
+                        )}
 
                         <div className="space-y-3 rounded-2xl border border-[#EAE3D9] bg-white p-4">
                             <h2 className="font-serif text-base font-semibold text-[#2B1D16]">

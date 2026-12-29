@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Enums\DeliveryStatus;
 use App\Enums\OrderStatus;
 use App\Enums\PaymentStatus;
 use App\Support\PhoneNormalizer;
@@ -29,7 +30,13 @@ class Order extends Model
         'ojol_commission_amount',
         'payment_status',
         'order_status',
+        'delivery_status',
         'payment_method',
+        'payment_reference',
+        'payment_url',
+        'payment_proof_path',
+        'payment_proof_note',
+        'payment_verified_by',
         'subtotal',
         'discount_amount',
         'delivery_fee',
@@ -37,6 +44,7 @@ class Order extends Model
         'queue_number',
         'queue_date',
         'notes',
+        'expires_at',
         'paid_at',
         'ready_at',
         'completed_at',
@@ -48,6 +56,7 @@ class Order extends Model
         return [
             'payment_status' => PaymentStatus::class,
             'order_status' => OrderStatus::class,
+            'delivery_status' => DeliveryStatus::class,
             'ojol_commission_rate' => 'decimal:2',
             'ojol_commission_amount' => 'integer',
             'subtotal' => 'integer',
@@ -56,6 +65,7 @@ class Order extends Model
             'total_amount' => 'integer',
             'queue_number' => 'integer',
             'queue_date' => 'date',
+            'expires_at' => 'datetime',
             'paid_at' => 'datetime',
             'ready_at' => 'datetime',
             'completed_at' => 'datetime',
