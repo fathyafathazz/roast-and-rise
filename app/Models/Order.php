@@ -1,0 +1,92 @@
+<?php
+
+namespace App\Models;
+
+use App\Enums\OrderStatus;
+use App\Enums\PaymentStatus;
+use App\Support\PhoneNormalizer;
+use Illuminate\Database\Eloquent\Casts\Attribute;
+use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
+
+class Order extends Model
+{
+    use HasFactory;
+
+    protected $fillable = [
+        'order_number',
+        'idempotency_key',
+        'user_id',
+        'cashier_id',
+        'customer_name',
+        'customer_phone',
+        'order_type',
+        'channel',
+        'ojol_platform',
+        'ojol_commission_rate',
+        'ojol_commission_amount',
+        'payment_status',
+        'order_status',
+        'payment_method',
+        'subtotal',
+        'discount_amount',
+        'delivery_fee',
+        'total_amount',
+        'queue_number',
+        'queue_date',
+        'notes',
+        'paid_at',
+        'ready_at',
+        'completed_at',
+        'cancelled_at',
+    ];
+
+    protected function casts(): array
+    {
+        return [
+            'payment_status' => PaymentStatus::class,
+            'order_status' => OrderStatus::class,
+            'ojol_commission_rate' => 'decimal:2',
+            'ojol_commission_amount' => 'integer',
+            'subtotal' => 'integer',
+            'discount_amount' => 'integer',
+            'delivery_fee' => 'integer',
+            'total_amount' => 'integer',
+            'queue_number' => 'integer',
+            'queue_date' => 'date',
+            'paid_at' => 'datetime',
+            'ready_at' => 'datetime',
+            'completed_at' => 'datetime',
+            'cancelled_at' => 'datetime',
+        ];
+    }
+
+    protected function customerPhone(): Attribute
+    {
+        return Attribute::make(
+            set: fn (?string $value) => PhoneNormalizer::normalize($value),
+        );
+    }
+
+    public function user(): BelongsTo
+    {
+        return $this->belongsTo(User::class);
+    }
+
+    public function cashier(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'cashier_id');
+    }
+
+    public function items(): HasMany
+    {
+        return $this->hasMany(OrderItem::class);
+    }
+
+    public function pointLedgers(): HasMany
+    {
+        return $this->hasMany(PointLedger::class);
+    }
+}

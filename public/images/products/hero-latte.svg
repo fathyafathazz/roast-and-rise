@@ -1,0 +1,35 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 680" fill="none">
+  <rect width="600" height="680" fill="#1B3B2B"/>
+  <circle cx="300" cy="390" r="220" fill="#244B38" opacity="0.7"/>
+  <!-- Saucer -->
+  <ellipse cx="300" cy="495" rx="185" ry="38" fill="#EFE6D8"/>
+  <ellipse cx="300" cy="489" rx="165" ry="30" fill="#FAF7F2"/>
+  <!-- Cup body -->
+  <path d="M170 320C170 420 218 485 300 485C382 485 430 420 430 320H170Z" fill="#FAF7F2"/>
+  <!-- Cup handle -->
+  <path d="M425 348C465 348 482 378 475 408C468 436 438 446 408 442" stroke="#FAF7F2" stroke-width="24" stroke-linecap="round"/>
+  <!-- Coffee surface -->
+  <ellipse cx="300" cy="320" rx="130" ry="34" fill="#5D3A29"/>
+  <ellipse cx="300" cy="320" rx="116" ry="27" fill="#C47344"/>
+  <!-- Latte art rosetta -->
+  <path d="M300 302C285 308 278 320 300 335C322 320 315 308 300 302Z" fill="#FAF7F2"/>
+  <path d="M268 315C276 309 288 313 295 322" stroke="#FAF7F2" stroke-width="5" stroke-linecap="round"/>
+  <path d="M332 315C324 309 312 313 305 322" stroke="#FAF7F2" stroke-width="5" stroke-linecap="round"/>
+  <!-- Steam wisps -->
+  <path d="M262 255C254 228 274 205 266 178" stroke="#EFE6D8" stroke-width="4" stroke-linecap="round" opacity="0.45"/>
+  <path d="M302 248C294 218 316 196 306 165" stroke="#EFE6D8" stroke-width="4" stroke-linecap="round" opacity="0.55"/>
+  <path d="M342 258C334 232 352 210 344 185" stroke="#EFE6D8" stroke-width="4" stroke-linecap="round" opacity="0.4"/>
+  <!-- Scattered coffee beans -->
+  <g transform="translate(135 535) rotate(-18)">
+    <ellipse cx="0" cy="0" rx="18" ry="12" fill="#4A2E20"/>
+    <path d="M-13 0C-5 -4 5 4 13 0" stroke="#2B1D16" stroke-width="2.5" stroke-linecap="round"/>
+  </g>
+  <g transform="translate(182 556) rotate(22)">
+    <ellipse cx="0" cy="0" rx="16" ry="11" fill="#3B2419"/>
+    <path d="M-11 0C-4 4 4 -4 11 0" stroke="#1E120C" stroke-width="2.5" stroke-linecap="round"/>
+  </g>
+  <g transform="translate(455 542) rotate(14)">
+    <ellipse cx="0" cy="0" rx="17" ry="11" fill="#4A2E20"/>
+    <path d="M-12 0C-4 -4 4 4 12 0" stroke="#2B1D16" stroke-width="2.5" stroke-linecap="round"/>
+  </g>
+</svg>

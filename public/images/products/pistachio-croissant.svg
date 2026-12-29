@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 300" fill="none">
+  <ellipse cx="200" cy="222" rx="135" ry="28" fill="#1B3B2B" opacity="0.1"/>
+  <path d="M90 198C95 140 142 102 200 102C258 102 305 140 310 198C285 215 245 222 200 222C155 222 115 215 90 198Z" fill="#D59B5A"/>
+  <path d="M132 188C138 140 166 108 200 108C234 108 262 140 268 188" stroke="#8C5828" stroke-width="4" stroke-linecap="round" opacity="0.45"/>
+  <path d="M162 195C166 150 182 116 200 116C218 116 234 150 238 195" stroke="#8C5828" stroke-width="4" stroke-linecap="round" opacity="0.45"/>
+  <!-- Pistachio glaze -->
+  <path d="M148 134C170 116 230 116 252 134C244 156 226 164 200 164C174 164 156 156 148 134Z" fill="#7FA063"/>
+  <circle cx="182" cy="136" r="4" fill="#1B3B2B"/>
+  <circle cx="204" cy="142" r="4.5" fill="#1B3B2B"/>
+  <circle cx="222" cy="134" r="3.5" fill="#1B3B2B"/>
+</svg>
