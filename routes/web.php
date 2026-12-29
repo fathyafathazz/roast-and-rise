@@ -5,6 +5,7 @@ use App\Http\Controllers\Admin\CategoryController;
 use App\Http\Controllers\Admin\ModifierController;
 use App\Http\Controllers\Admin\ModifierGroupController;
 use App\Http\Controllers\Admin\ProductController;
+use App\Http\Controllers\Admin\ReportController;
 use App\Http\Controllers\Admin\VoucherController;
 use App\Http\Controllers\Auth\AuthController;
 use App\Http\Controllers\Auth\GoogleAuthController;
@@ -83,6 +84,10 @@ Route::middleware(['auth', 'role:admin'])
         Route::post('/vouchers', [VoucherController::class, 'store'])->name('vouchers.store');
         Route::put('/vouchers/{voucher}', [VoucherController::class, 'update'])->name('vouchers.update');
         Route::delete('/vouchers/{voucher}', [VoucherController::class, 'destroy'])->name('vouchers.destroy');
+
+        Route::get('/reports', [ReportController::class, 'index'])->name('reports.index');
+        Route::post('/reports/petty-cash', [ReportController::class, 'storePettyCash'])->name('reports.petty-cash.store');
+        Route::get('/reports/export', [ReportController::class, 'exportCsv'])->name('reports.export');
     });
 
 Route::middleware(['auth', 'role:admin,kasir'])->group(function () {

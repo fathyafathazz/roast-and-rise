@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Head, router, useForm } from '@inertiajs/react';
+import { Head, Link, router, useForm } from '@inertiajs/react';
 import { LogOut, Minus, Plus, ShieldAlert, Trash2 } from 'lucide-react';
 
 function formatRupiah(amount) {
@@ -126,7 +126,19 @@ export default function Catalog({ demoMode, categories, products, modifierGroups
                             </p>
                         </div>
 
-                        <div className="flex items-center gap-3">
+                        <div className="flex flex-wrap items-center gap-2.5">
+                            <Link
+                                href="/admin/reports"
+                                className="rounded-full border border-[#EAE3D9] px-4 py-2 text-xs font-semibold hover:bg-[#EFE6D8]"
+                            >
+                                Laporan &amp; Kas Kecil
+                            </Link>
+                            <Link
+                                href="/pos"
+                                className="rounded-full border border-[#EAE3D9] px-4 py-2 text-xs font-semibold hover:bg-[#EFE6D8]"
+                            >
+                                POS Kasir
+                            </Link>
                             <a
                                 href="/"
                                 className="rounded-full border border-[#EAE3D9] px-4 py-2 text-xs font-semibold hover:bg-[#EFE6D8]"
