@@ -76,7 +76,7 @@ class AuthController extends Controller
         return match ($user->role) {
             UserRole::Admin => redirect()->intended('/admin'),
             UserRole::Kasir => redirect()->intended('/pos'),
-            default => redirect()->intended('/'),
+            default => redirect()->intended('/menu'),
         };
     }
 }

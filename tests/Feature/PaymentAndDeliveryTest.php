@@ -34,7 +34,7 @@ class PaymentAndDeliveryTest extends TestCase
 
         $this->actingAs($kasir)
             ->post('/auth/demo', ['role' => 'user'])
-            ->assertRedirect('/');
+            ->assertRedirect('/menu');
 
         $this->assertAuthenticatedAs($customer);
     }

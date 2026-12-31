@@ -9,6 +9,7 @@ use App\Models\Category;
 use App\Models\Modifier;
 use App\Models\ModifierGroup;
 use App\Models\Order;
+use App\Models\OrderItem;
 use App\Models\Product;
 use App\Models\Review;
 use App\Models\User;
@@ -302,6 +303,21 @@ class DatabaseSeeder extends Seeder
             ]
         );
 
+        // Item pesanan demo, jumlahnya harus sama dengan subtotal (Rp80.000)
+        foreach (['iced-uji-matcha-latte', 'butter-croissant'] as $slug) {
+            $product = Product::where('slug', $slug)->firstOrFail();
+
+            OrderItem::updateOrCreate(
+                ['order_id' => $sampleOrder->id, 'product_id' => $product->id],
+                [
+                    'product_name' => $product->name,
+                    'unit_price' => $product->price,
+                    'quantity' => 1,
+                    'line_total' => $product->price,
+                ]
+            );
+        }
+
         Review::updateOrCreate(
             ['order_id' => $sampleOrder->id],
             [
@@ -309,7 +325,7 @@ class DatabaseSeeder extends Seeder
                 'author_name' => $customer->name,
                 'role_label' => 'Arsitek · Pelanggan Pagi',
                 'rating' => 5,
-                'quote' => 'Brown Butter Oat Latte dan Pistachio Croissant di sini selalu konsisten. Tempat paling tenang sebelum jam kerja dimulai.',
+                'quote' => 'Iced Uji Matcha Latte dan 27-Layer Butter Croissant di sini selalu konsisten. Tempat paling tenang sebelum jam kerja dimulai.',
                 'is_approved' => true,
             ]
         );

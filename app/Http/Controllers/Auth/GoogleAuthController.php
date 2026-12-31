@@ -48,6 +48,6 @@ class GoogleAuthController extends Controller
         Auth::login($user, true);
         $request->session()->regenerate();
 
-        return redirect()->intended('/');
+        return redirect()->intended('/menu');
     }
 }

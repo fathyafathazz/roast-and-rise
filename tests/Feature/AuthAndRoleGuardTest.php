@@ -68,7 +68,7 @@ class AuthAndRoleGuardTest extends TestCase
         $driver->shouldReceive('user')->once()->andReturn($googleCustomer);
         Socialite::shouldReceive('driver')->with('google')->once()->andReturn($driver);
 
-        $this->get('/auth/google/callback')->assertRedirect('/');
+        $this->get('/auth/google/callback')->assertRedirect('/menu');
 
         $created = User::where('email', 'tamu@example.com')->first();
         $this->assertNotNull($created);
