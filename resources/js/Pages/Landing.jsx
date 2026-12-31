@@ -1,25 +1,60 @@
-import { useState } from 'react';
+import { ProfileMenu } from '../Components/ProfileMenu';
+import { useEffect, useRef, useState } from 'react';
 import { Head, Link, usePage } from '@inertiajs/react';
-import { motion, useReducedMotion } from 'framer-motion';
-import { ArrowRight, Clock, Coffee, Croissant, MapPin, Sparkles, Star } from 'lucide-react';
-import { ArticlePreviewModal } from '../Components/Landing/ArticlePreviewModal';
-import { BestSellerShowcase } from '../Components/Landing/BestSellerShowcase';
+import { AnimatePresence, motion, useReducedMotion, useScroll, useTransform } from 'framer-motion';
+import { ArrowRight, ChevronDown, Menu as MenuIcon, Star, User, X } from 'lucide-react';
+import { MenuShowcase } from '../Components/Landing/MenuShowcase';
 import { FloatingBeansLayer } from '../Components/Landing/FloatingBeansLayer';
+import { PromoBanner } from '../Components/Landing/PromoBanner';
+import { StorySection } from '../Components/Landing/StorySection';
 import { WaveDivider } from '../Components/Landing/WaveDivider';
 
-function formatRupiah(amount) {
-    return new Intl.NumberFormat('id-ID', {
-        style: 'currency',
-        currency: 'IDR',
-        minimumFractionDigits: 0,
-        maximumFractionDigits: 0,
-    }).format(amount);
-}
-
-export default function Landing({ brand, bakeryHighlights, bestSellers, articles, reviews }) {
+export default function Landing({
+    navbarDockOnScroll = true,
+    brand,
+    showcaseItems = [],
+    promo = null,
+    reviews = [],
+}) {
     const { auth } = usePage().props;
     const shouldReduceMotion = useReducedMotion();
-    const [selectedArticle, setSelectedArticle] = useState(null);
+    const [isDocked, setIsDocked] = useState(false);
+    const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+    const heroRef = useRef(null);
+
+    const { scrollYProgress: heroScrollProgress } = useScroll({
+        target: heroRef,
+        offset: ['start start', 'end start'],
+    });
+    const heroScale = useTransform(heroScrollProgress, [0, 1], [1, 1.35]);
+    const heroTextY = useTransform(heroScrollProgress, [0, 1], [0, -120]);
+    const heroTextOpacity = useTransform(heroScrollProgress, [0, 0.7], [1, 0]);
+    const { scrollYProgress: pageProgress } = useScroll();
+
+    useEffect(() => {
+        if (shouldReduceMotion) return undefined;
+        const root = document.documentElement;
+        const previous = root.style.scrollBehavior;
+        root.style.scrollBehavior = 'smooth';
+        return () => {
+            root.style.scrollBehavior = previous;
+        };
+    }, [shouldReduceMotion]);
+
+    useEffect(() => {
+        if (!navbarDockOnScroll) {
+            setIsDocked(false);
+            return;
+        }
+
+        const handleScroll = () => {
+            setIsDocked(window.scrollY > 40);
+        };
+
+        handleScroll();
+        window.addEventListener('scroll', handleScroll, { passive: true });
+        return () => window.removeEventListener('scroll', handleScroll);
+    }, [navbarDockOnScroll]);
 
     const revealProps = (delay = 0) =>
         shouldReduceMotion
@@ -27,9 +62,34 @@ export default function Landing({ brand, bakeryHighlights, bestSellers, articles
             : {
                   initial: { opacity: 0, y: 16 },
                   whileInView: { opacity: 1, y: 0 },
-                  viewport: { once: true, amount: 0.2 },
+                  viewport: { once: true, amount: 'some' },
                   transition: { duration: 0.5, delay, ease: [0.22, 1, 0.36, 1] },
               };
+
+    const heroIn = (delay) =>
+        shouldReduceMotion
+            ? {}
+            : {
+                  initial: { opacity: 0, y: 28 },
+                  animate: { opacity: 1, y: 0 },
+                  transition: { duration: 0.7, delay, ease: [0.22, 1, 0.36, 1] },
+              };
+
+    const accountHref = auth?.user
+        ? auth.user.role === 'admin'
+            ? '/admin'
+            : auth.user.role === 'kasir'
+              ? '/pos'
+              : '/orders'
+        : '/login';
+
+    const accountLabel = auth?.user
+        ? auth.user.role === 'admin'
+            ? 'Panel Admin'
+            : auth.user.role === 'kasir'
+              ? 'POS Kasir'
+              : 'Pesanan Saya'
+        : 'Masuk / Akun';
 
     return (
         <>
@@ -39,55 +99,68 @@ export default function Landing({ brand, bakeryHighlights, bestSellers, articles
                 {/* Single decorative pointer-events-none bean layer */}
                 <FloatingBeansLayer />
 
-                {/* Top Editorial Navigation */}
-                <header className="sticky top-0 z-40 border-b border-[#EAE3D9]/90 bg-[#FAF7F2]/92 backdrop-blur-md">
-                    <div className="mx-auto flex max-w-6xl items-center justify-between px-5 py-4 sm:px-8">
-                        <a href="#top" className="group flex items-baseline gap-2.5">
-                            <span className="font-serif text-xl font-bold tracking-tight text-[#2B1D16] sm:text-2xl">
+                {/* Garis progres scroll */}
+                <motion.div
+                    aria-hidden="true"
+                    style={{ scaleX: pageProgress }}
+                    className="fixed inset-x-0 top-0 z-50 h-1 origin-left bg-[#C47344]"
+                />
+
+                {/* Centered Pill Navbar over Hero -> Smoothly Docks Full-Width on Scroll */}
+                <header
+                    className={`fixed inset-x-0 top-0 z-40 transition-all duration-300 ${
+                        isDocked ? 'px-0 pt-0' : 'px-4 pt-4 sm:px-6'
+                    }`}
+                >
+                    <div
+                        className={`mx-auto flex items-center justify-between gap-4 border-[#EAE3D9]/90 backdrop-blur-md transition-all duration-300 ${
+                            isDocked
+                                ? 'max-w-full rounded-none border-b bg-[#FAF7F2]/95 px-5 py-3.5 sm:px-10'
+                                : 'max-w-4xl rounded-full border bg-[#FAF7F2]/88 px-4 py-2.5 shadow-sm sm:px-5'
+                        }`}
+                    >
+                        <div className="flex items-center gap-4">
+                            <button
+                                type="button"
+                                onClick={() => setMobileMenuOpen((v) => !v)}
+                                aria-label="Buka navigasi"
+                                aria-expanded={mobileMenuOpen}
+                                className="inline-flex h-9 w-9 items-center justify-center rounded-full border border-[#EAE3D9] bg-white text-[#2B1D16] md:hidden"
+                            >
+                                {mobileMenuOpen ? <X className="h-4 w-4" /> : <MenuIcon className="h-4 w-4" />}
+                            </button>
+
+                            <nav className="hidden items-center gap-6 text-xs font-medium text-[#2B1D16]/80 md:flex">
+                                <a href="#best-seller" className="transition-colors hover:text-[#1B3B2B]">
+                                    Sajian
+                                </a>
+                                <a href="#story" className="transition-colors hover:text-[#1B3B2B]">
+                                    Cerita Kami
+                                </a>
+                                <a href="#ulasan" className="transition-colors hover:text-[#1B3B2B]">
+                                    Ulasan
+                                </a>
+                            </nav>
+                        </div>
+
+                        <a href="#top" className="flex items-center gap-2.5">
+                            <img
+                                src="/images/assets/web_icon_bg.png"
+                                alt="Logo ROAST & RISE"
+                                className="h-8 w-8 rounded-full border border-[#EAE3D9] object-cover"
+                            />
+                            <span className="font-serif text-lg font-bold tracking-tight text-[#2B1D16] sm:text-xl">
                                 ROAST <span className="text-[#C47344]">&amp;</span> RISE
                             </span>
                         </a>
 
-                        <nav className="hidden items-center gap-7 text-sm font-medium text-[#2B1D16]/80 md:flex">
-                            <a href="#bakery" className="transition-colors hover:text-[#1B3B2B]">
-                                Bakery
-                            </a>
-                            <a href="#story" className="transition-colors hover:text-[#1B3B2B]">
-                                Cerita Kami
-                            </a>
-                            <a href="#best-seller" className="transition-colors hover:text-[#1B3B2B]">
-                                Best Seller
-                            </a>
-                            <a href="#jurnal" className="transition-colors hover:text-[#1B3B2B]">
-                                Jurnal
-                            </a>
-                            <a href="#ulasan" className="transition-colors hover:text-[#1B3B2B]">
-                                Ulasan
-                            </a>
-                        </nav>
-
-                        <div className="flex items-center gap-2.5">
+                        <div className="flex items-center gap-2">
                             {auth?.user ? (
-                                <Link
-                                    href={
-                                        auth.user.role === 'admin'
-                                            ? '/admin'
-                                            : auth.user.role === 'kasir'
-                                              ? '/pos'
-                                              : '/orders'
-                                    }
-                                    className="rounded-full border border-[#EAE3D9] bg-white px-4 py-2 text-xs font-semibold text-[#2B1D16] hover:bg-[#EFE6D8]"
-                                >
-                                    {auth.user.role === 'admin'
-                                        ? 'Admin'
-                                        : auth.user.role === 'kasir'
-                                          ? 'POS'
-                                          : 'Pesanan'}
-                                </Link>
+                                <ProfileMenu />
                             ) : (
                                 <Link
                                     href="/login"
-                                    className="rounded-full border border-[#EAE3D9] bg-white px-4 py-2 text-xs font-semibold text-[#2B1D16] hover:bg-[#EFE6D8]"
+                                    className="hidden min-h-11 items-center px-3 text-xs font-semibold underline-offset-4 hover:underline md:inline-flex"
                                 >
                                     Masuk
                                 </Link>
@@ -95,368 +168,180 @@ export default function Landing({ brand, bakeryHighlights, bestSellers, articles
 
                             <Link
                                 href="/menu"
-                                className="inline-flex items-center gap-2 rounded-full bg-[#1B3B2B] px-4 py-2 text-xs font-semibold text-white transition-colors hover:bg-[#2B1D16] sm:px-5 sm:py-2.5 sm:text-sm"
+                                className="inline-flex min-h-11 items-center rounded-full bg-[#1B3B2B] px-5 text-xs font-semibold text-white transition-colors hover:bg-[#2B1D16]"
                             >
-                                Lihat Katalog
-                                <ArrowRight className="h-3.5 w-3.5" />
+                                Menu
                             </Link>
                         </div>
                     </div>
+
+                    {/* Mobile Menu Drawer */}
+                    <AnimatePresence>
+                        {mobileMenuOpen && (
+                            <motion.div
+                                initial={shouldReduceMotion ? { opacity: 1 } : { opacity: 0, y: -8 }}
+                                animate={{ opacity: 1, y: 0 }}
+                                exit={shouldReduceMotion ? { opacity: 1 } : { opacity: 0, y: -8 }}
+                                transition={{ duration: shouldReduceMotion ? 0.01 : 0.2 }}
+                                className="mx-auto mt-2 max-w-4xl rounded-3xl border border-[#EAE3D9] bg-[#FAF7F2]/98 p-4 shadow-sm backdrop-blur-md md:hidden"
+                            >
+                                <nav className="flex flex-col gap-2 text-sm font-medium text-[#2B1D16]">
+                                    <a
+                                        href="#best-seller"
+                                        onClick={() => setMobileMenuOpen(false)}
+                                        className="rounded-xl px-3 py-2 hover:bg-[#EFE6D8]"
+                                    >
+                                        Sajian Pilihan
+                                    </a>
+                                    <a
+                                        href="#story"
+                                        onClick={() => setMobileMenuOpen(false)}
+                                        className="rounded-xl px-3 py-2 hover:bg-[#EFE6D8]"
+                                    >
+                                        Cerita Kami
+                                    </a>
+                                    <a
+                                        href="#ulasan"
+                                        onClick={() => setMobileMenuOpen(false)}
+                                        className="rounded-xl px-3 py-2 hover:bg-[#EFE6D8]"
+                                    >
+                                        Ulasan
+                                    </a>
+                                    <Link
+                                        href="/menu"
+                                        onClick={() => setMobileMenuOpen(false)}
+                                        className="rounded-xl px-3 py-2 font-semibold text-[#1B3B2B] hover:bg-[#EFE6D8]"
+                                    >
+                                        Menu Lengkap
+                                    </Link>
+                                    <Link
+                                        href={accountHref}
+                                        onClick={() => setMobileMenuOpen(false)}
+                                        className="mt-1 flex items-center gap-2 rounded-xl border border-[#EAE3D9] bg-white px-3 py-2.5 text-xs font-semibold text-[#2B1D16]"
+                                    >
+                                        <User className="h-4 w-4 text-[#C47344]" />
+                                        {auth?.user ? accountLabel : 'Masuk'}
+                                    </Link>
+                                </nav>
+                            </motion.div>
+                        )}
+                    </AnimatePresence>
                 </header>
 
                 <main id="top" className="relative z-10">
-                    {/* 1. HERO SECTION */}
-                    <section className="mx-auto max-w-6xl px-5 pt-10 pb-14 sm:px-8 sm:pt-14 sm:pb-20">
-                        <div className="grid items-center gap-10 lg:grid-cols-12 lg:gap-12">
-                            <motion.div
-                                className="lg:col-span-6"
-                                initial={shouldReduceMotion ? undefined : { opacity: 0, y: 14 }}
-                                animate={shouldReduceMotion ? undefined : { opacity: 1, y: 0 }}
-                                transition={{ duration: 0.55, ease: [0.22, 1, 0.36, 1] }}
-                            >
-                                <p className="font-serif text-base italic text-[#C47344] sm:text-lg">
-                                    {brand.tagline}
-                                </p>
+                    {/* 1. HERO: teks di tengah + zoom saat scroll */}
+                    <section
+                        ref={heroRef}
+                        className="relative flex min-h-screen w-full items-center justify-center overflow-hidden bg-[#2B1D16] px-5 pt-24 pb-20 text-center text-[#FAF7F2]"
+                    >
+                        <motion.div
+                            style={shouldReduceMotion ? undefined : { scale: heroScale }}
+                            className="pointer-events-none absolute inset-0"
+                            aria-hidden="true"
+                        >
+                            <picture>
+                                <source media="(min-width: 640px)" srcSet="/images/assets/hero_desktop.webp" />
+                                <img src="/images/assets/hero_mobile.webp" alt="" className="h-full w-full object-cover" />
+                            </picture>
+                            <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_center,rgba(43,29,22,0.82)_0%,rgba(43,29,22,0.55)_45%,rgba(43,29,22,0.15)_100%)]" />
+                        </motion.div>
 
-                                <h1 className="mt-3 font-serif text-4xl leading-[1.08] font-semibold tracking-tight text-[#2B1D16] sm:text-5xl lg:text-6xl">
-                                    Ritual Pagi yang{' '}
-                                    <span className="text-[#C47344] italic">Hangat</span> &amp; Terkurasi.
-                                </h1>
+                        <motion.div
+                            style={shouldReduceMotion ? undefined : { y: heroTextY, opacity: heroTextOpacity }}
+                            className="relative z-10 mx-auto flex max-w-3xl flex-col items-center"
+                        >
+                            <motion.p {...heroIn(0)} className="font-serif text-sm italic text-[#EFE6D8] sm:text-base">
+                                {brand.tagline}
+                            </motion.p>
 
-                                <p className="mt-5 max-w-xl text-base leading-relaxed text-[#2B1D16]/75 sm:text-lg">
-                                    Biji kopi Nusantara yang dipanggang dalam batch kecil, dipadukan dengan
-                                    croissant dan brioche hangat yang keluar dari oven setiap pukul 06.30 WIB.
-                                </p>
+                            <h1 className="mt-4 font-serif text-5xl leading-[1.05] font-semibold tracking-tight sm:text-6xl lg:text-7xl">
+                                <motion.span {...heroIn(0.1)} className="block">
+                                    Ritual Pagi yang <span className="text-[#E09A6E] italic">Hangat</span>
+                                </motion.span>
+                                <motion.span {...heroIn(0.22)} className="block">
+                                    &amp; Terkurasi.
+                                </motion.span>
+                            </h1>
 
-                                <div className="mt-8 flex flex-wrap items-center gap-3.5">
-                                    <Link
-                                        href="/menu"
-                                        className="inline-flex items-center gap-2.5 rounded-full bg-[#1B3B2B] px-6 py-3.5 text-sm font-semibold text-white transition-colors hover:bg-[#2B1D16]"
-                                    >
-                                        Jelajahi Katalog
-                                        <ArrowRight className="h-4 w-4" />
-                                    </Link>
-                                    <a
-                                        href="#story"
-                                        className="inline-flex items-center gap-2 rounded-full border border-[#EAE3D9] bg-white px-6 py-3.5 text-sm font-semibold text-[#2B1D16] transition-colors hover:border-[#2B1D16]/30 hover:bg-[#EFE6D8]/50"
-                                    >
-                                        Cerita Roastery
-                                    </a>
-                                </div>
+                            <motion.p {...heroIn(0.34)} className="mt-6 max-w-xl text-base leading-relaxed text-[#EFE6D8] sm:text-lg">
+                                Biji kopi Nusantara yang dipanggang dalam batch kecil, dipadukan dengan croissant dan
+                                tiramisu segar yang disiapkan setiap pukul 06.30 WIB.
+                            </motion.p>
 
-                                {/* 3 Value Highlights (inspired by 02-hero-bakery-card) */}
-                                <div className="mt-10 grid grid-cols-1 gap-4 border-t border-[#EAE3D9] pt-6 sm:grid-cols-3">
-                                    <div className="flex items-start gap-3">
-                                        <span className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[#1B3B2B]/10 text-[#1B3B2B]">
-                                            <Coffee className="h-4 w-4" />
-                                        </span>
-                                        <div>
-                                            <p className="text-xs font-semibold text-[#2B1D16]">Biji Terkurasi</p>
-                                            <p className="mt-0.5 text-xs text-[#2B1D16]/65">
-                                                Single-origin Gayo, Toraja &amp; Flores.
-                                            </p>
-                                        </div>
-                                    </div>
-                                    <div className="flex items-start gap-3">
-                                        <span className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[#C47344]/15 text-[#C47344]">
-                                            <Croissant className="h-4 w-4" />
-                                        </span>
-                                        <div>
-                                            <p className="text-xs font-semibold text-[#2B1D16]">Panggang Pagi</p>
-                                            <p className="mt-0.5 text-xs text-[#2B1D16]/65">
-                                                Pastry mentega segar tiap subuh.
-                                            </p>
-                                        </div>
-                                    </div>
-                                    <div className="flex items-start gap-3">
-                                        <span className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[#1B3B2B]/10 text-[#1B3B2B]">
-                                            <Sparkles className="h-4 w-4" />
-                                        </span>
-                                        <div>
-                                            <p className="text-xs font-semibold text-[#2B1D16]">Seduh Presisi</p>
-                                            <p className="mt-0.5 text-xs text-[#2B1D16]/65">
-                                                Dikalibrasi ulang setiap pagi.
-                                            </p>
-                                        </div>
-                                    </div>
-                                </div>
-                            </motion.div>
-
-                            {/* Hero Arched Visual Frame */}
-                            <motion.div
-                                className="lg:col-span-6"
-                                initial={shouldReduceMotion ? undefined : { opacity: 0, scale: 0.97 }}
-                                animate={shouldReduceMotion ? undefined : { opacity: 1, scale: 1 }}
-                                transition={{ duration: 0.6, delay: 0.1, ease: [0.22, 1, 0.36, 1] }}
-                            >
-                                <div className="relative mx-auto max-w-md lg:max-w-lg">
-                                    <div className="overflow-hidden rounded-t-[220px] rounded-b-3xl border border-[#EAE3D9] bg-[#1B3B2B] p-3">
-                                        <img
-                                            src="/images/products/hero-latte.svg"
-                                            alt="Secangkir latte hangat ROAST & RISE"
-                                            className="h-auto w-full rounded-t-[208px] rounded-b-2xl object-cover"
-                                        />
-                                    </div>
-
-                                    {/* Subtle Editorial Info Tag */}
-                                    <div className="mt-4 flex items-center justify-between rounded-2xl border border-[#EAE3D9] bg-white px-5 py-3.5">
-                                        <div>
-                                            <p className="text-xs font-medium text-[#C47344]">Buka Setiap Hari</p>
-                                            <p className="mt-0.5 text-sm font-semibold text-[#2B1D16] tabular-nums">
-                                                {brand.hours}
-                                            </p>
-                                        </div>
-                                        <span className="h-8 w-px bg-[#EAE3D9]" aria-hidden="true" />
-                                        <p className="max-w-[200px] text-right text-xs leading-snug text-[#2B1D16]/70">
-                                            {brand.roastNote}
-                                        </p>
-                                    </div>
-                                </div>
-                            </motion.div>
-                        </div>
-                    </section>
-
-                    {/* 2. BAKERY HIGHLIGHTS (inspired by 02-hero-bakery-card) */}
-                    <section id="bakery" className="mx-auto max-w-6xl px-5 pb-20 sm:px-8">
-                        <div className="mb-10 flex items-center gap-4">
-                            <span className="h-px flex-1 bg-[#EAE3D9]" />
-                            <div className="text-center">
-                                <h2 className="font-serif text-2xl font-semibold text-[#2B1D16] sm:text-3xl">
-                                    Dari Oven Pagi Ini
-                                </h2>
-                                <p className="mt-1 text-xs font-medium tracking-[0.2em] text-[#2B1D16]/60 uppercase">
-                                    Artisan Bakery Selection
-                                </p>
-                            </div>
-                            <span className="h-px flex-1 bg-[#EAE3D9]" />
-                        </div>
-
-                        <div className="grid gap-6 md:grid-cols-3">
-                            {bakeryHighlights.map((item, idx) => (
-                                <motion.article
-                                    key={item.id}
-                                    {...revealProps(idx * 0.08)}
-                                    className="group flex flex-col justify-between rounded-3xl border border-[#EAE3D9] p-6 transition-transform duration-300 hover:-translate-y-1"
-                                    style={{ backgroundColor: item.tint }}
+                            <motion.div {...heroIn(0.46)} className="mt-8 flex flex-wrap justify-center gap-3">
+                                <Link
+                                    href="/menu"
+                                    className="inline-flex min-h-12 items-center gap-2.5 rounded-full bg-[#A85D32] px-7 text-sm font-semibold text-white transition hover:scale-105 hover:bg-[#8F4D28]"
                                 >
-                                    <div>
-                                        <div className="flex items-start justify-between gap-3">
-                                            <div>
-                                                <h3 className="font-serif text-2xl font-semibold text-[#2B1D16]">
-                                                    {item.name}
-                                                </h3>
-                                                <p
-                                                    className="mt-0.5 font-serif text-sm italic"
-                                                    style={{ color: item.accent }}
-                                                >
-                                                    {item.subtitle}
-                                                </p>
-                                            </div>
-                                            <span className="rounded-full bg-white/80 px-2.5 py-1 text-[11px] font-semibold text-[#2B1D16]">
-                                                {item.tag}
-                                            </span>
-                                        </div>
+                                    Jelajahi Menu
+                                    <ArrowRight className="h-4 w-4" />
+                                </Link>
+                                <a
+                                    href="#best-seller"
+                                    className="inline-flex min-h-12 items-center rounded-full border border-[#FAF7F2]/40 bg-[#FAF7F2]/10 px-7 text-sm font-semibold backdrop-blur-sm transition hover:bg-[#FAF7F2]/20"
+                                >
+                                    Lihat Sajian Pilihan
+                                </a>
+                            </motion.div>
+                        </motion.div>
 
-                                        <div className="my-5 flex items-center justify-center">
-                                            <img
-                                                src={item.image}
-                                                alt={item.name}
-                                                className="h-44 w-full object-contain transition-transform duration-300 group-hover:scale-[1.03]"
-                                            />
-                                        </div>
-                                    </div>
-
-                                    <div className="flex items-end justify-between gap-4 border-t border-[#2B1D16]/10 pt-4">
-                                        <div>
-                                            <p className="text-xs leading-relaxed text-[#2B1D16]/75">
-                                                {item.description}
-                                            </p>
-                                            <p className="mt-2 font-sans text-base font-bold text-[#2B1D16] tabular-nums">
-                                                {formatRupiah(item.price)}
-                                            </p>
-                                        </div>
-                                        <a
-                                            href="#best-seller"
-                                            aria-label={`Lihat detail ${item.name}`}
-                                            className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-white transition-transform duration-200 group-hover:translate-x-0.5"
-                                            style={{ backgroundColor: item.accent }}
-                                        >
-                                            <ArrowRight className="h-4 w-4" />
-                                        </a>
-                                    </div>
-                                </motion.article>
-                            ))}
-                        </div>
+                        <motion.a
+                            href="#best-seller"
+                            aria-label="Scroll ke sajian pilihan"
+                            animate={shouldReduceMotion ? undefined : { y: [0, 8, 0] }}
+                            transition={{ duration: 1.6, repeat: Infinity }}
+                            className="absolute bottom-5 left-1/2 z-10 -ml-[22px] inline-flex h-11 w-11 items-center justify-center"
+                        >
+                            <ChevronDown className="h-6 w-6" />
+                        </motion.a>
                     </section>
+
+                    {/* 2. SAJIAN PILIHAN: tertahan di layar sampai menu terakhir */}
+                    <MenuShowcase items={showcaseItems} />
 
                     {/* Static Wave Divider into Story Band */}
                     <WaveDivider fill="#1B3B2B" bg="#FAF7F2" />
 
-                    {/* 3. STORY / CERITA ROAST & RISE (inspired by 01-landing-editorial split band) */}
-                    <section id="story" className="bg-[#1B3B2B] text-[#FAF7F2]">
-                        <div className="mx-auto grid max-w-6xl lg:grid-cols-12">
-                            {/* Left Story Column */}
-                            <motion.div
-                                {...revealProps(0)}
-                                className="flex flex-col justify-center px-5 py-14 sm:px-8 lg:col-span-7 lg:py-20"
-                            >
-                                <p className="text-xs font-semibold tracking-[0.2em] text-[#EFE6D8]/75 uppercase">
-                                    Cerita ROAST &amp; RISE
-                                </p>
-                                <h2 className="mt-3 font-serif text-3xl leading-tight font-semibold sm:text-4xl">
-                                    Mengapa Pagi di Sini Terasa Lebih Pelan
-                                </h2>
-                                <p className="mt-4 max-w-xl text-sm leading-relaxed text-[#EFE6D8]/85 sm:text-base">
-                                    Kami percaya kopi dan roti bukan sekadar pengisi jeda yang terburu-buru.
-                                    Setiap minggu kami memanggang biji pilihan petani lokal dalam jumlah terbatas,
-                                    lalu memadukannya dengan adonan laminasi mentega yang difermentasi 48 jam.
-                                </p>
-
-                                <div className="mt-8 grid max-w-lg grid-cols-2 gap-6 border-t border-[#FAF7F2]/15 pt-6">
-                                    <div>
-                                        <p className="font-serif text-2xl font-semibold text-[#EFE6D8] tabular-nums">
-                                            48 Jam
-                                        </p>
-                                        <p className="mt-1 text-xs text-[#EFE6D8]/75">
-                                            Fermentasi dingin adonan croissant sebelum dipanggang.
-                                        </p>
-                                    </div>
-                                    <div>
-                                        <p className="font-serif text-2xl font-semibold text-[#EFE6D8] tabular-nums">
-                                            100%
-                                        </p>
-                                        <p className="mt-1 text-xs text-[#EFE6D8]/75">
-                                            Arabika Nusantara hasil panen musiman terkurasi.
-                                        </p>
-                                    </div>
-                                </div>
-                            </motion.div>
-
-                            {/* Right Caramel Visit Card */}
-                            <motion.div
-                                {...revealProps(0.1)}
-                                className="flex flex-col justify-center bg-[#C47344] px-6 py-14 text-[#FAF7F2] sm:px-10 lg:col-span-5 lg:py-20"
-                            >
-                                <div className="inline-flex items-center gap-2 text-xs font-semibold tracking-[0.2em] uppercase">
-                                    <Clock className="h-4 w-4" />
-                                    Buka Setiap Hari
-                                </div>
-                                <p className="mt-3 font-serif text-3xl font-semibold tabular-nums sm:text-4xl">
-                                    {brand.hours}
-                                </p>
-                                <p className="mt-3 text-sm leading-relaxed text-[#FAF7F2]/90">
-                                    Datang lebih pagi untuk menikmati croissant hangat pertama, atau mampir sore
-                                    hari untuk seduhan manual yang tenang.
-                                </p>
-
-                                <div className="mt-6 flex items-start gap-2.5 rounded-2xl bg-[#2B1D16]/15 p-4 text-sm">
-                                    <MapPin className="mt-0.5 h-4 w-4 shrink-0" />
-                                    <span>{brand.location}</span>
-                                </div>
-                            </motion.div>
-                        </div>
-                    </section>
+                    {/* 3. CERITA */}
+                    <StorySection brand={brand} />
 
                     {/* Static Wave Divider back to Warm Cream */}
                     <WaveDivider fill="#FAF7F2" bg="#1B3B2B" />
 
-                    {/* 4. BEST SELLER INTERACTIVE SHOWCASE */}
-                    <BestSellerShowcase items={bestSellers} />
+                    {/* 4. BANNER PROMO */}
+                    <PromoBanner
+                        promo={
+                            promo ?? {
+                                code: 'RISE5000',
+                                title: 'Rayakan Tahun Baru Bareng Kami',
+                                discount_label: 'Potongan Rp5.000',
+                                ends_label: 'Berlaku sampai 1 Januari',
+                                terms: [
+                                    'Minimal belanja Rp30.000',
+                                    'Satu kali per pelanggan',
+                                ],
+                            }
+                        }
+                    />
 
-                    {/* Static Wave Divider into Soft Oat Journal Section */}
-                    <WaveDivider fill="#EFE6D8" bg="#FAF7F2" />
-
-                    {/* 5. PREVIEW ARTIKEL / CMS RINGAN */}
-                    <section id="jurnal" className="bg-[#EFE6D8] py-20 sm:py-24">
-                        <div className="mx-auto max-w-6xl px-5 sm:px-8">
-                            <div className="mb-12 flex flex-col items-start justify-between gap-4 sm:flex-row sm:items-end">
-                                <div>
-                                    <p className="text-xs font-semibold tracking-[0.2em] text-[#C47344] uppercase">
-                                        Jurnal &amp; Catatan Seduh
-                                    </p>
-                                    <h2 className="mt-2 font-serif text-3xl font-semibold text-[#2B1D16] sm:text-4xl">
-                                        Cerita dari Meja Roastery
-                                    </h2>
-                                </div>
-                                <p className="max-w-sm text-sm text-[#2B1D16]/75">
-                                    Catatan ringan seputar biji kopi musiman, teknik laminasi pastry, dan ritual seduh di rumah.
-                                </p>
-                            </div>
-
-                            <div className="grid gap-6 md:grid-cols-3">
-                                {articles.map((article, idx) => (
-                                    <motion.article
-                                        key={article.slug}
-                                        {...revealProps(idx * 0.08)}
-                                        className="group flex flex-col overflow-hidden rounded-3xl border border-[#EAE3D9] bg-white"
-                                    >
-                                        <div className="overflow-hidden border-b border-[#EAE3D9] bg-[#FAF7F2]">
-                                            <img
-                                                src={article.image}
-                                                alt={article.title}
-                                                className="h-48 w-full object-cover transition-transform duration-300 group-hover:scale-[1.03]"
-                                            />
-                                        </div>
-
-                                        <div className="flex flex-1 flex-col justify-between p-6">
-                                            <div>
-                                                <div className="flex items-center gap-2 text-xs font-medium text-[#C47344]">
-                                                    <span className="uppercase tracking-wider">{article.category}</span>
-                                                    <span className="text-[#2B1D16]/30">·</span>
-                                                    <span className="text-[#2B1D16]/60 tabular-nums">
-                                                        {article.read_time}
-                                                    </span>
-                                                </div>
-
-                                                <h3 className="mt-2.5 font-serif text-xl leading-snug font-semibold text-[#2B1D16]">
-                                                    {article.title}
-                                                </h3>
-
-                                                <p className="mt-2 text-sm leading-relaxed text-[#2B1D16]/75">
-                                                    {article.excerpt}
-                                                </p>
-                                            </div>
-
-                                            <div className="mt-5 flex items-center justify-between border-t border-[#EAE3D9] pt-4">
-                                                <span className="text-xs text-[#2B1D16]/60 tabular-nums">
-                                                    {article.published_at}
-                                                </span>
-                                                <button
-                                                    type="button"
-                                                    onClick={() => setSelectedArticle(article)}
-                                                    className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#1B3B2B] transition-colors hover:text-[#C47344]"
-                                                >
-                                                    Baca Catatan
-                                                    <ArrowRight className="h-3.5 w-3.5" />
-                                                </button>
-                                            </div>
-                                        </div>
-                                    </motion.article>
-                                ))}
-                            </div>
-                        </div>
-                    </section>
-
-                    {/* Static Wave Divider back to Warm Cream */}
-                    <WaveDivider fill="#FAF7F2" bg="#EFE6D8" />
-
-                    {/* 6. CURATED REVIEWS */}
+                    {/* 5. CURATED REVIEWS */}
                     <section id="ulasan" className="bg-[#FAF7F2] py-20 sm:py-24">
                         <div className="mx-auto max-w-6xl px-5 sm:px-8">
-                            <div className="mb-12 text-center">
+                            <motion.div {...revealProps(0)} className="mb-12 text-center">
                                 <p className="text-xs font-semibold tracking-[0.2em] text-[#C47344] uppercase">
                                     Suara Pelanggan
                                 </p>
                                 <h2 className="mt-2 font-serif text-3xl font-semibold text-[#2B1D16] sm:text-4xl">
                                     Apa Kata Tamu Kami
                                 </h2>
-                            </div>
+                            </motion.div>
 
                             <div className="grid gap-6 md:grid-cols-3">
                                 {reviews.map((review, idx) => (
                                     <motion.blockquote
                                         key={review.id}
                                         {...revealProps(idx * 0.08)}
+                                        whileHover={shouldReduceMotion ? undefined : { y: -8 }}
                                         className="flex flex-col justify-between rounded-3xl border border-[#EAE3D9] bg-white p-6"
                                     >
                                         <div>
@@ -484,33 +369,37 @@ export default function Landing({ brand, bakeryHighlights, bestSellers, articles
                     </section>
                 </main>
 
-                {/* 7. FOOTER */}
+                {/* 6. FOOTER */}
                 <footer className="bg-[#1B3B2B] text-[#FAF7F2]">
                     <div className="mx-auto max-w-6xl px-5 py-12 sm:px-8">
                         <div className="flex flex-col items-start justify-between gap-8 border-b border-[#FAF7F2]/15 pb-10 md:flex-row md:items-center">
-                            <div>
-                                <p className="font-serif text-2xl font-bold tracking-tight">
-                                    ROAST <span className="text-[#C47344]">&amp;</span> RISE
-                                </p>
-                                <p className="mt-1 text-sm text-[#EFE6D8]/75">{brand.tagline}</p>
+                            <div className="flex items-center gap-3">
+                                <img
+                                    src="/images/assets/logo_light.png"
+                                    alt="Logo ROAST & RISE"
+                                    className="h-9 w-9 rounded-full object-contain"
+                                />
+                                <div>
+                                    <p className="font-serif text-2xl font-bold tracking-tight">
+                                        ROAST <span className="text-[#C47344]">&amp;</span> RISE
+                                    </p>
+                                    <p className="mt-1 text-sm text-[#EFE6D8]/75">{brand.tagline}</p>
+                                </div>
                             </div>
 
                             <div className="flex flex-wrap gap-6 text-sm text-[#EFE6D8]/85">
-                                <a href="#bakery" className="hover:text-white">
-                                    Bakery
+                                <a href="#best-seller" className="hover:text-white">
+                                    Sajian Pilihan
                                 </a>
                                 <a href="#story" className="hover:text-white">
                                     Cerita Kami
                                 </a>
-                                <a href="#best-seller" className="hover:text-white">
-                                    Best Seller
-                                </a>
-                                <a href="#jurnal" className="hover:text-white">
-                                    Jurnal
-                                </a>
                                 <a href="#ulasan" className="hover:text-white">
                                     Ulasan
                                 </a>
+                                <Link href="/menu" className="hover:text-white">
+                                    Menu
+                                </Link>
                             </div>
                         </div>
 
@@ -523,11 +412,6 @@ export default function Landing({ brand, bakeryHighlights, bestSellers, articles
                     </div>
                 </footer>
             </div>
-
-            <ArticlePreviewModal
-                article={selectedArticle}
-                onClose={() => setSelectedArticle(null)}
-            />
         </>
     );
 }

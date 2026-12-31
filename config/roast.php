@@ -8,4 +8,5 @@ return [
     'point_earn_unit' => 10000,
     'point_value_rupiah' => 100,
     'point_max_redeem_percent' => 50,
+    'navbar_dock_on_scroll' => (bool) env('NAVBAR_DOCK_ON_SCROLL', true),
 ];

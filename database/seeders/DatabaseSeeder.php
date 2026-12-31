@@ -5,7 +5,6 @@ namespace Database\Seeders;
 use App\Enums\OrderStatus;
 use App\Enums\PaymentStatus;
 use App\Enums\UserRole;
-use App\Models\Article;
 use App\Models\Category;
 use App\Models\Modifier;
 use App\Models\ModifierGroup;
@@ -60,42 +59,176 @@ class DatabaseSeeder extends Seeder
             ['name' => 'Signature Coffee', 'sort_order' => 1, 'is_active' => true]
         );
 
-        $bakeryCategory = Category::updateOrCreate(
-            ['slug' => 'artisan-bakery'],
-            ['name' => 'Artisan Bakery', 'sort_order' => 2, 'is_active' => true]
+        $nonCoffeeCategory = Category::updateOrCreate(
+            ['slug' => 'tea-and-chocolate'],
+            ['name' => 'Tea & Chocolate', 'sort_order' => 2, 'is_active' => true]
         );
 
-        $latte = Product::updateOrCreate(
-            ['slug' => 'brown-butter-oat-latte'],
+        $bakeryCategory = Category::updateOrCreate(
+            ['slug' => 'artisan-bakery'],
+            ['name' => 'Artisan Bakery', 'sort_order' => 3, 'is_active' => true]
+        );
+
+        $catalogItems = [
+            // 4 Showcase items (reusing /images/assets/showcase_*.webp)
             [
+                'slug' => 'buttercream-caramel-latte',
                 'category_id' => $coffeeCategory->id,
-                'name' => 'Brown Butter Oat Latte',
-                'description' => 'Double espresso Gayo Wine dengan susu oat creamy dan sirup brown butter.',
+                'name' => 'Buttercream Caramel Latte',
+                'description' => 'Espresso panggang medium-light dengan saus karamel asin buatan dapur dan foam buttercream lembut.',
                 'price' => 42000,
-                'image' => '/images/products/brown-butter-latte.svg',
-                'is_available' => true,
+                'image' => '/images/assets/showcase_caramel_latte.webp',
                 'is_featured' => true,
                 'track_stock' => false,
                 'stock' => 0,
                 'sort_order' => 1,
-            ]
-        );
-
-        Product::updateOrCreate(
-            ['slug' => 'pistachio-croissant'],
+                'with_milk' => true,
+            ],
             [
+                'slug' => 'iced-uji-matcha-latte',
+                'category_id' => $nonCoffeeCategory->id,
+                'name' => 'Iced Uji Matcha Latte',
+                'description' => 'Matcha ceremonial grade dari Uji dikocok segar bersama susu pilihan.',
+                'price' => 44000,
+                'image' => '/images/assets/showcase_matcha_latte.webp',
+                'is_featured' => true,
+                'track_stock' => false,
+                'stock' => 0,
+                'sort_order' => 2,
+                'with_milk' => true,
+            ],
+            [
+                'slug' => 'classic-mascarpone-tiramisu',
                 'category_id' => $bakeryCategory->id,
-                'name' => 'Pistachio Croissant',
-                'description' => 'Croissant 27 lapis dengan isian krim pistachio panggang.',
-                'price' => 38000,
-                'image' => '/images/products/pistachio-croissant.svg',
-                'is_available' => true,
+                'name' => 'Classic Mascarpone Tiramisu',
+                'description' => 'Ladyfinger direndam double espresso Gayo, dilapisi krim mascarpone dan kakao murni.',
+                'price' => 45000,
+                'image' => '/images/assets/showcase_tiramisu.webp',
+                'is_featured' => true,
+                'track_stock' => true,
+                'stock' => 16,
+                'sort_order' => 3,
+                'with_milk' => false,
+            ],
+            [
+                'slug' => 'butter-croissant',
+                'category_id' => $bakeryCategory->id,
+                'name' => '27-Layer Butter Croissant',
+                'description' => 'Croissant 27 lapis fermentasi 48 jam dengan mentega Prancis beraroma kacang.',
+                'price' => 36000,
+                'image' => '/images/assets/showcase_croissant.webp',
                 'is_featured' => true,
                 'track_stock' => true,
                 'stock' => 24,
-                'sort_order' => 2,
-            ]
-        );
+                'sort_order' => 4,
+                'with_milk' => false,
+            ],
+            // 8 Menu catalog items (/images/products/*.webp)
+            [
+                'slug' => 'butterscotch-latte',
+                'category_id' => $coffeeCategory->id,
+                'name' => 'Butterscotch Sea Salt Latte',
+                'description' => 'Perpaduan espresso house blend, saus butterscotch hangat, dan sentuhan sea salt.',
+                'price' => 41000,
+                'image' => '/images/products/butterscotch_latte.webp',
+                'is_featured' => false,
+                'track_stock' => false,
+                'stock' => 0,
+                'sort_order' => 5,
+                'with_milk' => true,
+            ],
+            [
+                'slug' => 'aren-latte',
+                'category_id' => $coffeeCategory->id,
+                'name' => 'Kopi Susu Gula Aren',
+                'description' => 'Espresso doble shot berpadu gula aren organik dan susu segar creamy.',
+                'price' => 34000,
+                'image' => '/images/products/aren_latte.webp',
+                'is_featured' => false,
+                'track_stock' => false,
+                'stock' => 0,
+                'sort_order' => 6,
+                'with_milk' => true,
+            ],
+            [
+                'slug' => 'cafe-latte',
+                'category_id' => $coffeeCategory->id,
+                'name' => 'Classic Cafe Latte',
+                'description' => 'Espresso seimbang dengan steamed milk microfoam halus untuk ritual pagi.',
+                'price' => 36000,
+                'image' => '/images/products/cafe_latte.webp',
+                'is_featured' => false,
+                'track_stock' => false,
+                'stock' => 0,
+                'sort_order' => 7,
+                'with_milk' => true,
+            ],
+            [
+                'slug' => 'iced-americano',
+                'category_id' => $coffeeCategory->id,
+                'name' => 'Iced Long Black / Americano',
+                'description' => 'Ekstraksi espresso single-origin di atas air dingin dan es kristal.',
+                'price' => 30000,
+                'image' => '/images/products/iced_americano.webp',
+                'is_featured' => false,
+                'track_stock' => false,
+                'stock' => 0,
+                'sort_order' => 8,
+                'with_milk' => false,
+            ],
+            [
+                'slug' => 'jasmine-tea',
+                'category_id' => $nonCoffeeCategory->id,
+                'name' => 'Artisan Jasmine Tea Pot',
+                'description' => 'Seduhan daun teh melati utuh beraroma floral yang menenangkan.',
+                'price' => 32000,
+                'image' => '/images/products/jasmine_tea.webp',
+                'is_featured' => false,
+                'track_stock' => false,
+                'stock' => 0,
+                'sort_order' => 9,
+                'with_milk' => false,
+            ],
+            [
+                'slug' => 'dirty-matcha',
+                'category_id' => $nonCoffeeCategory->id,
+                'name' => 'Dirty Uji Matcha',
+                'description' => 'Lapisan matcha Uji pekat dengan susu dingin dan siraman espresso shot.',
+                'price' => 46000,
+                'image' => '/images/products/dirty_matcha.webp',
+                'is_featured' => false,
+                'track_stock' => false,
+                'stock' => 0,
+                'sort_order' => 10,
+                'with_milk' => true,
+            ],
+            [
+                'slug' => 'dark-chocolate',
+                'category_id' => $nonCoffeeCategory->id,
+                'name' => '70% Single-Origin Dark Chocolate',
+                'description' => 'Cokelat hitam Nusantara pekat tanpa pemanis berlebih, kaya rasa kakao.',
+                'price' => 40000,
+                'image' => '/images/products/dark_chocolate.webp',
+                'is_featured' => false,
+                'track_stock' => false,
+                'stock' => 0,
+                'sort_order' => 11,
+                'with_milk' => true,
+            ],
+            [
+                'slug' => 'basque-cheesecake',
+                'category_id' => $bakeryCategory->id,
+                'name' => 'Burnt Basque Cheesecake',
+                'description' => 'Cheesecake panggang suhu tinggi dengan bagian atas karamel dan tengah creamy.',
+                'price' => 48000,
+                'image' => '/images/products/basque_cheesecake.webp',
+                'is_featured' => false,
+                'track_stock' => true,
+                'stock' => 12,
+                'sort_order' => 12,
+                'with_milk' => false,
+            ],
+        ];
 
         $milkGroup = ModifierGroup::updateOrCreate(
             ['name' => 'Pilihan Susu'],
@@ -112,19 +245,19 @@ class DatabaseSeeder extends Seeder
             ['price_delta' => 4000, 'is_available' => true]
         );
 
-        $latte->modifierGroups()->syncWithoutDetaching([$milkGroup->id]);
+        foreach ($catalogItems as $item) {
+            $withMilk = $item['with_milk'];
+            unset($item['with_milk']);
 
-        Article::updateOrCreate(
-            ['slug' => 'mengenal-karakter-gayo-pantang-tawar'],
-            [
-                'title' => 'Mengenal Karakter Kopi Gayo dalam Batch Roast Mingguan Kami',
-                'excerpt' => 'Mengapa kami memilih profil medium-light untuk menjaga rasa manis alami buah batu dan cokelat susu.',
-                'body' => 'Setiap minggu kami memanggang biji pilihan petani Gayo dalam batch kecil untuk menjaga konsistensi rasa manis alami.',
-                'thumbnail' => '/images/articles/single-origin-gayo.svg',
-                'is_published' => true,
-                'published_at' => now()->subDays(5),
-            ]
-        );
+            $product = Product::updateOrCreate(
+                ['slug' => $item['slug']],
+                array_merge($item, ['is_available' => true, 'is_active' => true])
+            );
+
+            if ($withMilk) {
+                $product->modifierGroups()->syncWithoutDetaching([$milkGroup->id]);
+            }
+        }
 
         Voucher::updateOrCreate(
             ['code' => 'MORNING10'],

@@ -8,6 +8,8 @@
             name="description"
             content="ROAST & RISE: kopi single-origin seduh harian dan pastry artisan hangat untuk ritual pagimu."
         />
+        <link rel="icon" type="image/png" href="/images/assets/web_icon_bg.png" />
+        <link rel="apple-touch-icon" href="/images/assets/web_icon_bg.png" />
         <link rel="preconnect" href="https://fonts.googleapis.com" />
         <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
         <link

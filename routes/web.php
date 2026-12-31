@@ -1,6 +1,5 @@
 <?php
 
-use App\Http\Controllers\Admin\ArticleController;
 use App\Http\Controllers\Admin\CatalogController;
 use App\Http\Controllers\Admin\CategoryController;
 use App\Http\Controllers\Admin\ModifierController;
@@ -93,11 +92,6 @@ Route::middleware(['auth', 'role:admin'])
         Route::get('/reports', [ReportController::class, 'index'])->name('reports.index');
         Route::post('/reports/petty-cash', [ReportController::class, 'storePettyCash'])->name('reports.petty-cash.store');
         Route::get('/reports/export', [ReportController::class, 'exportCsv'])->name('reports.export');
-
-        Route::post('/articles', [ArticleController::class, 'store'])->name('articles.store');
-        Route::put('/articles/{article}', [ArticleController::class, 'update'])->name('articles.update');
-        Route::delete('/articles/bulk', [ArticleController::class, 'bulkDestroy'])->name('articles.bulk-destroy');
-        Route::delete('/articles/{article}', [ArticleController::class, 'destroy'])->name('articles.destroy');
 
         Route::patch('/reviews/{review}/toggle', [AdminReviewController::class, 'toggle'])->name('reviews.toggle');
         Route::delete('/reviews/{review}', [AdminReviewController::class, 'destroy'])->name('reviews.destroy');

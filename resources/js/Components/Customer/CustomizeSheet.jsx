@@ -122,7 +122,7 @@ export function CustomizeSheet({ product, onClose, onAddToCart }) {
 
                     <div className="flex items-center gap-4 pr-8">
                         <img
-                            src={product.image || '/images/products/brown-butter-latte.svg'}
+                            src={product.image || '/images/assets/showcase_caramel_latte.webp'}
                             alt={product.name}
                             className="h-20 w-20 rounded-2xl border border-[#EAE3D9] bg-white object-cover"
                         />

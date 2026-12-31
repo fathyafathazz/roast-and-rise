@@ -1,5 +1,13 @@
-import { useState } from 'react';
-import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
+import { useRef, useState } from 'react';
+import { Link } from '@inertiajs/react';
+import {
+    AnimatePresence,
+    motion,
+    useMotionValueEvent,
+    useReducedMotion,
+    useScroll,
+    useTransform,
+} from 'framer-motion';
 import { ArrowLeft, ArrowRight, Star } from 'lucide-react';
 
 function formatRupiah(amount) {
@@ -14,6 +22,41 @@ function formatRupiah(amount) {
 export function BestSellerShowcase({ items }) {
     const [activeIndex, setActiveIndex] = useState(0);
     const shouldReduceMotion = useReducedMotion();
+    const showcaseRef = useRef(null);
+    const lastSwitchAtRef = useRef(0);
+    const manualLockUntilRef = useRef(0);
+
+    const { scrollYProgress } = useScroll({
+        target: showcaseRef,
+        offset: ['start end', 'end start'],
+    });
+
+    const ringParallaxY = useTransform(scrollYProgress, [0, 1], [-18, 18]);
+    const accentParallaxY = useTransform(scrollYProgress, [0, 1], [20, -20]);
+
+    useMotionValueEvent(scrollYProgress, 'change', (latest) => {
+        if (shouldReduceMotion || !items || items.length < 2) {
+            return;
+        }
+
+        const now = Date.now();
+        if (now < manualLockUntilRef.current || now - lastSwitchAtRef.current < 650) {
+            return;
+        }
+
+        // Only switch gently while the showcase is centered in the viewport
+        if (latest < 0.34 || latest > 0.66) {
+            return;
+        }
+
+        const normalized = (latest - 0.34) / 0.32;
+        const targetIndex = Math.min(items.length - 1, Math.max(0, Math.floor(normalized * items.length)));
+
+        if (targetIndex !== activeIndex) {
+            lastSwitchAtRef.current = now;
+            setActiveIndex(targetIndex);
+        }
+    });
 
     if (!items || items.length === 0) {
         return null;
@@ -22,50 +65,77 @@ export function BestSellerShowcase({ items }) {
     const total = items.length;
     const prevIndex = (activeIndex - 1 + total) % total;
     const nextIndex = (activeIndex + 1) % total;
-
     const active = items[activeIndex];
-    const prevItem = items[prevIndex];
-    const nextItem = items[nextIndex];
 
-    const motionTransition = shouldReduceMotion
+    const selectSlide = (idx) => {
+        manualLockUntilRef.current = Date.now() + 1800;
+        lastSwitchAtRef.current = Date.now();
+        setActiveIndex(idx);
+    };
+
+    const textTransition = shouldReduceMotion
         ? { duration: 0.01 }
         : { duration: 0.35, ease: [0.22, 1, 0.36, 1] };
 
+    const plateTransition = shouldReduceMotion
+        ? { duration: 0.01 }
+        : { duration: 0.55, ease: [0.22, 1, 0.36, 1] };
+
     return (
         <section
+            ref={showcaseRef}
             id="best-seller"
-            className="relative overflow-hidden bg-[#FAF7F2] py-20 sm:py-24"
+            className="relative overflow-hidden py-20 transition-colors duration-500 sm:py-24"
+            style={{ backgroundColor: active.tint || '#FAF7F2' }}
         >
             <div className="mx-auto max-w-6xl px-5 sm:px-8">
                 {/* Editorial Section Header */}
-                <div className="mb-12 flex flex-col items-start justify-between gap-4 border-b border-[#EAE3D9] pb-6 sm:flex-row sm:items-end">
+                <motion.div
+                    initial={shouldReduceMotion ? undefined : { opacity: 0, y: 14 }}
+                    whileInView={shouldReduceMotion ? undefined : { opacity: 1, y: 0 }}
+                    viewport={{ once: true, amount: 'some' }}
+                    transition={{ duration: 0.45, ease: [0.22, 1, 0.36, 1] }}
+                    className="mb-10 flex flex-col items-start justify-between gap-4 border-b border-[#EAE3D9] pb-6 sm:flex-row sm:items-end"
+                >
                     <div>
                         <p className="text-xs font-semibold tracking-[0.2em] text-[#C47344] uppercase">
-                            Menu Pilihan · Seduh Harian
+                            Kurasi Harian · Bakery &amp; Bar
                         </p>
                         <h2 className="mt-2 font-serif text-3xl font-semibold tracking-tight text-[#2B1D16] sm:text-4xl">
-                            Racikan Paling Dicari
+                            Sajian Pilihan Hari Ini
                         </h2>
                     </div>
                     <p className="max-w-md text-sm leading-relaxed text-[#2B1D16]/75">
-                        Preview kurasi minuman terlaris kami. Pemesanan daring dan kustomisasi racikan akan hadir pada fase berikutnya.
+                        Perpaduan pastry artisan dan racikan espresso maupun matcha unggulan yang disiapkan segar setiap pagi.
                     </p>
-                </div>
+                </motion.div>
 
-                {/* Main Showcase Composition (inspired by 04-best-seller-layout-only, without cart stepper/franchise) */}
-                <div className="relative rounded-3xl border border-[#EAE3D9] bg-white px-6 pt-10 pb-8 sm:px-10 sm:pt-12 sm:pb-10">
+                {/* Unified Sugo-style Showcase */}
+                <motion.div
+                    initial={shouldReduceMotion ? undefined : { opacity: 0, y: 18 }}
+                    whileInView={shouldReduceMotion ? undefined : { opacity: 1, y: 0 }}
+                    viewport={{ once: true, amount: 'some' }}
+                    transition={{ duration: 0.5, ease: [0.22, 1, 0.36, 1] }}
+                    className="relative overflow-hidden rounded-3xl border border-[#EAE3D9] bg-white/90 px-6 py-10 sm:px-10 sm:py-12"
+                >
                     <div className="grid items-center gap-10 lg:grid-cols-12">
-                        {/* Left Info Column */}
-                        <div className="lg:col-span-5">
+                        {/* Left Editorial Copy Column */}
+                        <div className="lg:col-span-6">
                             <AnimatePresence mode="wait">
                                 <motion.div
                                     key={active.id}
-                                    initial={shouldReduceMotion ? { opacity: 1 } : { opacity: 0, y: 10 }}
+                                    initial={shouldReduceMotion ? { opacity: 1 } : { opacity: 0, y: 12 }}
                                     animate={{ opacity: 1, y: 0 }}
-                                    exit={shouldReduceMotion ? { opacity: 1 } : { opacity: 0, y: -10 }}
-                                    transition={motionTransition}
+                                    exit={shouldReduceMotion ? { opacity: 1 } : { opacity: 0, y: -12 }}
+                                    transition={textTransition}
                                 >
-                                    <span className="inline-flex items-center rounded-full border border-[#EAE3D9] bg-[#FAF7F2] px-3 py-1 text-xs font-medium text-[#1B3B2B]">
+                                    <span
+                                        className="inline-flex items-center rounded-full border border-[#EAE3D9] px-3 py-1 text-xs font-semibold"
+                                        style={{
+                                            backgroundColor: active.tint || '#FAF7F2',
+                                            color: active.accent || '#1B3B2B',
+                                        }}
+                                    >
                                         {active.category} · {active.badge}
                                     </span>
 
@@ -78,7 +148,7 @@ export function BestSellerShowcase({ items }) {
                                     </p>
 
                                     <div className="mt-5 flex flex-wrap gap-2">
-                                        {active.notes.map((note) => (
+                                        {active.notes?.map((note) => (
                                             <span
                                                 key={note}
                                                 className="rounded-full bg-[#EFE6D8] px-3 py-1 text-xs font-medium text-[#2B1D16]"
@@ -100,126 +170,165 @@ export function BestSellerShowcase({ items }) {
                                 </motion.div>
                             </AnimatePresence>
 
-                            {/* Navigation Controls */}
-                            <div className="mt-8 flex items-center gap-3">
+                            {/* Slide Controls + Squircle Thumbnail Previews */}
+                            <div className="mt-8 flex flex-wrap items-center gap-3">
                                 <button
                                     type="button"
-                                    onClick={() => setActiveIndex(prevIndex)}
-                                    aria-label="Menu sebelumnya"
+                                    onClick={() => selectSlide(prevIndex)}
+                                    aria-label="Sajian sebelumnya"
                                     className="inline-flex h-10 w-10 items-center justify-center rounded-full border border-[#EAE3D9] bg-[#FAF7F2] text-[#2B1D16] transition-colors hover:border-[#1B3B2B] hover:bg-[#1B3B2B] hover:text-white"
                                 >
                                     <ArrowLeft className="h-4 w-4" />
                                 </button>
                                 <button
                                     type="button"
-                                    onClick={() => setActiveIndex(nextIndex)}
-                                    aria-label="Menu berikutnya"
+                                    onClick={() => selectSlide(nextIndex)}
+                                    aria-label="Sajian berikutnya"
                                     className="inline-flex h-10 w-10 items-center justify-center rounded-full border border-[#EAE3D9] bg-[#FAF7F2] text-[#2B1D16] transition-colors hover:border-[#1B3B2B] hover:bg-[#1B3B2B] hover:text-white"
                                 >
                                     <ArrowRight className="h-4 w-4" />
                                 </button>
-                                <div className="ml-2 flex items-center gap-2">
-                                    {items.map((item, idx) => (
-                                        <button
-                                            key={item.id}
-                                            type="button"
-                                            onClick={() => setActiveIndex(idx)}
-                                            aria-label={`Pilih ${item.name}`}
-                                            className={`h-2 rounded-full transition-all ${
-                                                idx === activeIndex
-                                                    ? 'w-6 bg-[#1B3B2B]'
-                                                    : 'w-2 bg-[#EAE3D9] hover:bg-[#C47344]/60'
-                                            }`}
-                                        />
-                                    ))}
+
+                                <div className="ml-1 flex flex-wrap items-center gap-2.5">
+                                    {items.map((item, idx) => {
+                                        const isActive = idx === activeIndex;
+                                        return (
+                                            <button
+                                                key={item.id}
+                                                type="button"
+                                                onClick={() => selectSlide(idx)}
+                                                aria-label={`Pilih ${item.name}`}
+                                                aria-pressed={isActive}
+                                                className={`group relative h-12 w-12 overflow-hidden rounded-2xl border-2 bg-[#FAF7F2] p-1 transition-all sm:h-14 sm:w-14 ${
+                                                    isActive
+                                                        ? 'scale-105 border-[#1B3B2B] ring-2 ring-[#C47344]/35'
+                                                        : 'border-[#EAE3D9] opacity-75 hover:border-[#C47344] hover:opacity-100'
+                                                }`}
+                                            >
+                                                <img
+                                                    src={item.image}
+                                                    alt={item.name}
+                                                    className="h-full w-full object-contain"
+                                                />
+                                            </button>
+                                        );
+                                    })}
                                 </div>
                             </div>
                         </div>
 
-                        {/* Right Showcase Stage with Deep Forest Arch */}
-                        <div className="relative lg:col-span-7">
-                            <div className="relative mx-auto flex max-w-xl flex-col items-center pt-4">
-                                {/* Deep Forest Arched Backdrop */}
-                                <div
-                                    className="absolute inset-x-4 bottom-0 h-56 rounded-t-[180px] bg-[#1B3B2B] sm:h-64"
-                                    aria-hidden="true"
+                        {/* Right Plate / Glass Rotating Stage with Subtle Ambient Decor */}
+                        <div className="relative flex min-h-[320px] items-center justify-center lg:col-span-6 sm:min-h-[380px]">
+                            {/* Ambient Ring Outlines */}
+                            <motion.div
+                                aria-hidden="true"
+                                style={shouldReduceMotion ? undefined : { y: ringParallaxY }}
+                                className="pointer-events-none absolute h-72 w-72 rounded-full border border-dashed border-[#C47344]/30 sm:h-[340px] sm:w-[340px]"
+                            />
+                            <motion.div
+                                aria-hidden="true"
+                                style={{
+                                    ...(shouldReduceMotion ? {} : { y: accentParallaxY }),
+                                    backgroundColor:
+                                        active.accent === '#C47344'
+                                            ? 'rgba(196, 115, 68, 0.12)'
+                                            : 'rgba(27, 59, 43, 0.10)',
+                                }}
+                                className="pointer-events-none absolute h-60 w-60 rounded-full transition-colors duration-500 sm:h-72 sm:w-72"
+                            />
+
+                            {/* Subtle Botanical / Bean SVG Accents */}
+                            <motion.svg
+                                aria-hidden="true"
+                                viewBox="0 0 64 64"
+                                fill="none"
+                                style={shouldReduceMotion ? undefined : { y: accentParallaxY }}
+                                className="pointer-events-none absolute top-4 right-6 h-10 w-10 text-[#1B3B2B]/25"
+                            >
+                                <path
+                                    d="M12 46C14 26 28 14 50 12C48 34 34 48 12 46Z"
+                                    stroke="currentColor"
+                                    strokeWidth="2"
                                 />
+                                <path d="M14 44L44 18" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
+                            </motion.svg>
 
-                                <div className="relative z-10 grid w-full grid-cols-3 items-end gap-3 px-2 pb-6 sm:gap-6 sm:px-6">
-                                    {/* Left Adjacent Preview */}
-                                    <button
-                                        type="button"
-                                        onClick={() => setActiveIndex(prevIndex)}
-                                        className="group flex flex-col items-center text-center focus:outline-none"
-                                    >
-                                        <div className="relative flex h-24 w-24 items-center justify-center overflow-hidden rounded-full border-2 border-[#FAF7F2] bg-[#EFE6D8] transition-transform duration-300 group-hover:scale-105 sm:h-32 sm:w-32">
-                                            <img
-                                                src={prevItem.image}
-                                                alt={prevItem.name}
-                                                className="h-full w-full object-cover"
-                                            />
-                                        </div>
-                                        <span className="mt-2.5 line-clamp-1 text-xs font-medium text-[#FAF7F2]/90 sm:text-sm">
-                                            {prevItem.name}
-                                        </span>
-                                    </button>
+                            <motion.svg
+                                aria-hidden="true"
+                                viewBox="0 0 48 32"
+                                fill="none"
+                                style={shouldReduceMotion ? undefined : { y: ringParallaxY }}
+                                className="pointer-events-none absolute bottom-6 left-6 h-6 w-9 -rotate-12 text-[#C47344]/35"
+                            >
+                                <ellipse cx="24" cy="16" rx="20" ry="12" stroke="currentColor" strokeWidth="2" />
+                                <path d="M8 16C15 11 33 21 40 16" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" />
+                            </motion.svg>
 
-                                    {/* Center Active Featured Item */}
-                                    <div className="flex flex-col items-center text-center">
-                                        <AnimatePresence mode="wait">
-                                            <motion.div
-                                                key={active.id}
-                                                initial={
-                                                    shouldReduceMotion
-                                                        ? { opacity: 1 }
-                                                        : { opacity: 0, scale: 0.94, y: 8 }
-                                                }
-                                                animate={{ opacity: 1, scale: 1, y: 0 }}
-                                                exit={
-                                                    shouldReduceMotion
-                                                        ? { opacity: 1 }
-                                                        : { opacity: 0, scale: 0.94, y: -8 }
-                                                }
-                                                transition={motionTransition}
-                                                className="relative flex flex-col items-center"
-                                            >
-                                                <div className="relative h-36 w-36 overflow-hidden rounded-full border-4 border-[#FAF7F2] bg-[#FAF7F2] sm:h-48 sm:w-48">
-                                                    <img
-                                                        src={active.image}
-                                                        alt={active.name}
-                                                        className="h-full w-full object-cover"
-                                                    />
-                                                </div>
-                                                <span className="mt-3 inline-flex items-center gap-1 rounded-full bg-[#FAF7F2] px-3 py-1 text-xs font-semibold text-[#2B1D16] tabular-nums">
-                                                    <Star className="h-3.5 w-3.5 fill-[#C47344] text-[#C47344]" />
-                                                    {active.rating}
-                                                </span>
-                                            </motion.div>
-                                        </AnimatePresence>
-                                    </div>
+                            <AnimatePresence mode="wait">
+                                <motion.div
+                                    key={active.id}
+                                    className="relative z-10 flex flex-col items-center"
+                                    initial={
+                                        shouldReduceMotion
+                                            ? { opacity: 1 }
+                                            : { opacity: 0, x: 84, y: -44, rotate: 16, scale: 0.9 }
+                                    }
+                                    animate={{ opacity: 1, x: 0, y: 0, rotate: 0, scale: 1 }}
+                                    exit={
+                                        shouldReduceMotion
+                                            ? { opacity: 1 }
+                                            : { opacity: 0, x: -72, y: 36, rotate: -14, scale: 0.9 }
+                                    }
+                                    transition={plateTransition}
+                                >
+                                    <img
+                                        src={active.image}
+                                        alt={active.name}
+                                        className="h-64 w-64 object-contain sm:h-80 sm:w-80"
+                                    />
 
-                                    {/* Right Adjacent Preview */}
-                                    <button
-                                        type="button"
-                                        onClick={() => setActiveIndex(nextIndex)}
-                                        className="group flex flex-col items-center text-center focus:outline-none"
-                                    >
-                                        <div className="relative flex h-24 w-24 items-center justify-center overflow-hidden rounded-full border-2 border-[#FAF7F2] bg-[#EFE6D8] transition-transform duration-300 group-hover:scale-105 sm:h-32 sm:w-32">
-                                            <img
-                                                src={nextItem.image}
-                                                alt={nextItem.name}
-                                                className="h-full w-full object-cover"
-                                            />
-                                        </div>
-                                        <span className="mt-2.5 line-clamp-1 text-xs font-medium text-[#FAF7F2]/90 sm:text-sm">
-                                            {nextItem.name}
-                                        </span>
-                                    </button>
-                                </div>
-                            </div>
+                                    {/* Framer Motion Contact Shadow Underneath */}
+                                    <motion.div
+                                        aria-hidden="true"
+                                        initial={
+                                            shouldReduceMotion
+                                                ? { opacity: 0.25, scaleX: 1 }
+                                                : { opacity: 0.08, scaleX: 0.65 }
+                                        }
+                                        animate={{ opacity: 0.26, scaleX: 1 }}
+                                        exit={
+                                            shouldReduceMotion
+                                                ? { opacity: 0.25, scaleX: 1 }
+                                                : { opacity: 0.06, scaleX: 0.65 }
+                                        }
+                                        transition={plateTransition}
+                                        className="-mt-3 h-5 w-44 rounded-full bg-[#2B1D16]/45 blur-md sm:w-56"
+                                    />
+                                </motion.div>
+                            </AnimatePresence>
                         </div>
                     </div>
-                </div>
+                </motion.div>
+
+                {/* Compact Explore Full Menu CTA */}
+                <motion.div
+                    initial={shouldReduceMotion ? undefined : { opacity: 0, y: 12 }}
+                    whileInView={shouldReduceMotion ? undefined : { opacity: 1, y: 0 }}
+                    viewport={{ once: true, amount: 'some' }}
+                    transition={{ duration: 0.45, ease: [0.22, 1, 0.36, 1] }}
+                    className="mt-8 flex flex-col items-center justify-between gap-4 rounded-2xl border border-[#EAE3D9] bg-white px-6 py-4 sm:flex-row"
+                >
+                    <p className="text-sm text-[#2B1D16]/80">
+                        Ingin lihat seluruh racikan kopi, teh, cokelat, dan pastry lainnya?
+                    </p>
+                    <Link
+                        href="/menu"
+                        className="inline-flex shrink-0 items-center gap-2 rounded-full bg-[#1B3B2B] px-5 py-2.5 text-xs font-semibold text-white transition-colors hover:bg-[#C47344] sm:text-sm"
+                    >
+                        Jelajahi Menu Lengkap
+                        <ArrowRight className="h-4 w-4" />
+                    </Link>
+                </motion.div>
             </div>
         </section>
     );

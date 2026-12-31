@@ -3,7 +3,6 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
-use App\Models\Article;
 use App\Models\Category;
 use App\Models\ModifierGroup;
 use App\Models\Product;
@@ -33,9 +32,6 @@ class CatalogController extends Controller
                 ->orderBy('name')
                 ->get(),
             'vouchers' => Voucher::query()
-                ->latest()
-                ->get(),
-            'articles' => Article::query()
                 ->latest()
                 ->get(),
             'reviews' => Review::query()

@@ -1,5 +1,5 @@
 import { Head, Link, router, useForm, usePage } from '@inertiajs/react';
-import { ArrowLeft, CheckCircle2, Clock, Star, Truck } from 'lucide-react';
+import { ArrowLeft, Check, CheckCircle2, Clock, Coffee, PackageCheck, ReceiptText, Star, Truck } from 'lucide-react';
 
 function formatRupiah(amount) {
     return new Intl.NumberFormat('id-ID', {
@@ -15,6 +15,21 @@ const DELIVERY_STEPS = [
     { value: 'preparing', label: 'Diracik' },
     { value: 'out_for_delivery', label: 'Diantar Kurir' },
     { value: 'completed', label: 'Selesai' },
+];
+
+const PAYMENT_LABELS = {
+    unpaid: 'Belum Dibayar',
+    pending_verification: 'Menunggu Verifikasi',
+    paid: 'Lunas',
+    refunded: 'Dikembalikan',
+    cancelled: 'Dibatalkan',
+};
+
+const ORDER_STEPS = [
+    { value: 'pending', label: 'Menunggu', icon: ReceiptText },
+    { value: 'processing', label: 'Diracik', icon: Coffee },
+    { value: 'ready', label: 'Siap', icon: PackageCheck },
+    { value: 'completed', label: 'Selesai', icon: Check },
 ];
 
 export default function OrderDetail({ order, paymentDriver, demoMode }) {
@@ -42,6 +57,8 @@ export default function OrderDetail({ order, paymentDriver, demoMode }) {
         router.post(`/orders/${order.id}/pay`, { payment_method: paymentMethod });
     };
 
+    const stepIndex = ORDER_STEPS.findIndex((step) => step.value === order.order_status);
+
     return (
         <>
             <Head title={`Pesanan ${order.order_number}`} />
@@ -66,7 +83,7 @@ export default function OrderDetail({ order, paymentDriver, demoMode }) {
 
                 <main className="mx-auto max-w-6xl p-4 sm:px-6 lg:px-8">
                     {flash?.success && (
-                        <div className="mb-4 rounded-2xl border border-[#1B3B2B]/20 bg-[#1B3B2B]/10 px-4 py-3 text-xs font-medium text-[#1B3B2B]">
+                        <div className="mb-4 rounded-3xl border border-[#1B3B2B]/20 bg-[#1B3B2B]/10 px-4 py-3 text-xs font-medium text-[#1B3B2B]">
                             {flash.success}
                         </div>
                     )}
@@ -74,23 +91,36 @@ export default function OrderDetail({ order, paymentDriver, demoMode }) {
                     <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
                         <div className="space-y-4 lg:col-span-6">
 
-                        <div className="grid grid-cols-2 gap-3 rounded-2xl border border-[#EAE3D9] bg-white p-4 text-xs">
-                            <div>
-                                <p className="text-[#2B1D16]/60">Status Pembayaran</p>
-                                <p className="mt-1 font-semibold uppercase text-[#C47344]">
-                                    {order.payment_status}
-                                </p>
-                            </div>
-                            <div>
-                                <p className="text-[#2B1D16]/60">Status Pesanan</p>
-                                <p className="mt-1 font-semibold uppercase text-[#1B3B2B]">
-                                    {order.order_status}
-                                </p>
-                            </div>
+                        <div className="rounded-3xl bg-[#1B3B2B] p-5 text-[#FAF7F2]">
+                            <p className="text-xs text-[#EFE6D8]/80">Status Pembayaran</p>
+                            <p className="mt-1 font-serif text-xl font-semibold text-[#FFD98A]">
+                                {PAYMENT_LABELS[order.payment_status] ?? order.payment_status}
+                            </p>
+                            {order.order_status === 'cancelled' ? (
+                                <p className="mt-4 text-sm font-semibold">Pesanan dibatalkan.</p>
+                            ) : (
+                                <ol className="mt-5 grid grid-cols-4 text-center text-[11px] font-semibold">
+                                    {ORDER_STEPS.map((step, i) => {
+                                        const Icon = step.icon;
+                                        const reached = i <= stepIndex;
+                                        return (
+                                            <li key={step.value} aria-current={i === stepIndex ? 'step' : undefined} className="relative flex flex-col items-center gap-1.5">
+                                                {i > 0 && (
+                                                    <span className={`absolute top-5 right-1/2 h-0.5 w-full ${reached ? 'bg-[#FFD98A]' : 'bg-[#FAF7F2]/20'}`} />
+                                                )}
+                                                <span className={`relative inline-flex h-10 w-10 items-center justify-center rounded-full ${reached ? 'bg-[#FFD98A] text-[#2B1D16]' : 'bg-[#2F4C3D]'}`}>
+                                                    <Icon className="h-4 w-4" aria-hidden="true" />
+                                                </span>
+                                                <span className={reached ? '' : 'text-[#EFE6D8]/70'}>{step.label}</span>
+                                            </li>
+                                        );
+                                    })}
+                                </ol>
+                            )}
                         </div>
 
                         {order.order_type === 'delivery' && order.delivery_status && (
-                            <div className="rounded-2xl border border-[#EAE3D9] bg-white p-4">
+                            <div className="rounded-3xl border border-[#EAE3D9] bg-white p-4">
                                 <div className="flex items-center gap-2 text-xs font-semibold text-[#1B3B2B]">
                                     <Truck className="h-4 w-4" />
                                     Status Delivery Mandiri: <span className="uppercase">{order.delivery_status}</span>
@@ -113,7 +143,7 @@ export default function OrderDetail({ order, paymentDriver, demoMode }) {
                         )}
 
                         {order.payment_status !== 'paid' && order.payment_status !== 'cancelled' && (
-                            <div className="space-y-3 rounded-2xl border border-[#EAE3D9] bg-white p-4">
+                            <div className="space-y-3 rounded-3xl border border-[#EAE3D9] bg-white p-4">
                                 <div className="flex items-center justify-between text-xs">
                                     <span className="font-semibold text-[#2B1D16]">
                                         Pembayaran ({paymentDriver === 'sandbox' ? 'DOKU Sandbox' : 'Manual'})
@@ -199,7 +229,7 @@ export default function OrderDetail({ order, paymentDriver, demoMode }) {
                         )}
 
                         {isStaff && (
-                            <div className="space-y-2 rounded-2xl border border-[#1B3B2B]/30 bg-[#1B3B2B]/5 p-4">
+                            <div className="space-y-2 rounded-3xl border border-[#1B3B2B]/30 bg-[#1B3B2B]/5 p-4">
                                 <p className="text-xs font-semibold text-[#1B3B2B]">Kontrol Staf (Admin/Kasir)</p>
                                 <div className="flex flex-wrap gap-2">
                                     {order.payment_status !== 'paid' && (
@@ -234,7 +264,7 @@ export default function OrderDetail({ order, paymentDriver, demoMode }) {
                         </div>
 
                         <div className="lg:col-span-6">
-                            <div className="space-y-3 rounded-2xl border border-[#EAE3D9] bg-white p-4">
+                            <div className="space-y-3 rounded-3xl border border-[#EAE3D9] bg-white p-4">
                                 <h2 className="font-serif text-base font-semibold text-[#2B1D16]">
                                     Rincian Item
                                 </h2>
@@ -273,7 +303,7 @@ export default function OrderDetail({ order, paymentDriver, demoMode }) {
                             </div>
 
                             {order.order_status === 'completed' && auth?.user?.id === order.user_id && (
-                                <div className="mt-4 rounded-2xl border border-[#EAE3D9] bg-white p-4">
+                                <div className="mt-4 rounded-3xl border border-[#EAE3D9] bg-white p-4">
                                     <h2 className="flex items-center gap-1.5 font-serif text-base font-semibold text-[#2B1D16]">
                                         <Star className="h-4 w-4 fill-[#C47344] text-[#C47344]" />
                                         {order.review ? 'Ulasan Anda' : 'Beri Ulasan Pesanan'}

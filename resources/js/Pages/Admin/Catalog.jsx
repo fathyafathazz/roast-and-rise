@@ -17,7 +17,6 @@ export default function Catalog({
     products,
     modifierGroups,
     vouchers = [],
-    articles = [],
     reviews = [],
 }) {
     const [tab, setTab] = useState('products');
@@ -28,7 +27,7 @@ export default function Catalog({
         name: '',
         price: 35000,
         description: '',
-        image: '/images/products/brown-butter-latte.svg',
+        image: '/images/assets/showcase_caramel_latte.webp',
         is_available: true,
         is_featured: false,
         is_active: true,
@@ -67,14 +66,6 @@ export default function Catalog({
         usage_limit: '',
         expires_at: '',
         is_active: true,
-    });
-
-    const articleForm = useForm({
-        title: '',
-        excerpt: '',
-        body: '',
-        thumbnail: '/images/articles/single-origin-gayo.svg',
-        is_published: true,
     });
 
     const startEditProduct = (product) => {
@@ -190,7 +181,6 @@ export default function Catalog({
                             { key: 'categories', label: `Kategori (${categories.length})` },
                             { key: 'modifiers', label: `Modifier (${modifierGroups.length})` },
                             { key: 'vouchers', label: `Voucher (${vouchers.length})` },
-                            { key: 'articles', label: `Artikel (${articles.length})` },
                             { key: 'reviews', label: `Ulasan (${reviews.length})` },
                         ].map((item) => (
                             <button
@@ -688,84 +678,6 @@ export default function Catalog({
                                         <button
                                             type="button"
                                             onClick={() => router.delete(`/admin/vouchers/${v.id}`)}
-                                            className="rounded-full border border-[#EAE3D9] p-1.5 text-red-700 hover:bg-red-50"
-                                        >
-                                            <Trash2 className="h-4 w-4" />
-                                        </button>
-                                    </div>
-                                ))}
-                            </div>
-                        </div>
-                    )}
-
-                    {/* TAB: ARTICLES */}
-                    {tab === 'articles' && (
-                        <div className="grid gap-8 lg:grid-cols-12">
-                            <form
-                                onSubmit={(e) => {
-                                    e.preventDefault();
-                                    articleForm.post('/admin/articles', {
-                                        onSuccess: () => articleForm.reset('title', 'excerpt', 'body'),
-                                    });
-                                }}
-                                className="space-y-3 rounded-3xl border border-[#EAE3D9] bg-white p-6 lg:col-span-5"
-                            >
-                                <h2 className="font-serif text-xl font-semibold">Tambah Artikel Jurnal</h2>
-                                <input
-                                    type="text"
-                                    placeholder="Judul artikel"
-                                    value={articleForm.data.title}
-                                    onChange={(e) => articleForm.setData('title', e.target.value)}
-                                    className="w-full rounded-xl border border-[#EAE3D9] bg-[#FAF7F2] px-3 py-2 text-sm"
-                                    required
-                                />
-                                <input
-                                    type="text"
-                                    placeholder="Ringkasan singkat (excerpt)"
-                                    value={articleForm.data.excerpt}
-                                    onChange={(e) => articleForm.setData('excerpt', e.target.value)}
-                                    className="w-full rounded-xl border border-[#EAE3D9] bg-[#FAF7F2] px-3 py-2 text-sm"
-                                />
-                                <textarea
-                                    rows={4}
-                                    placeholder="Isi artikel..."
-                                    value={articleForm.data.body}
-                                    onChange={(e) => articleForm.setData('body', e.target.value)}
-                                    className="w-full rounded-xl border border-[#EAE3D9] bg-[#FAF7F2] px-3 py-2 text-sm"
-                                    required
-                                />
-                                <label className="flex items-center gap-2 text-xs font-medium">
-                                    <input
-                                        type="checkbox"
-                                        checked={articleForm.data.is_published}
-                                        onChange={(e) => articleForm.setData('is_published', e.target.checked)}
-                                    />
-                                    Terbitkan langsung di Landing Page
-                                </label>
-                                <button
-                                    type="submit"
-                                    className="w-full rounded-full bg-[#1B3B2B] px-5 py-2.5 text-sm font-semibold text-white"
-                                >
-                                    Simpan Artikel
-                                </button>
-                            </form>
-
-                            <div className="space-y-3 lg:col-span-7">
-                                {articles.map((art) => (
-                                    <div
-                                        key={art.id}
-                                        className="flex items-start justify-between gap-3 rounded-2xl border border-[#EAE3D9] bg-white p-4"
-                                    >
-                                        <div>
-                                            <p className="font-serif text-base font-semibold">{art.title}</p>
-                                            <p className="mt-1 text-xs text-[#2B1D16]/65">{art.excerpt}</p>
-                                            <span className="mt-2 inline-block rounded-full bg-[#EFE6D8] px-2.5 py-0.5 text-[10px] font-semibold">
-                                                {art.is_published ? 'Terbit' : 'Draf'}
-                                            </span>
-                                        </div>
-                                        <button
-                                            type="button"
-                                            onClick={() => router.delete(`/admin/articles/${art.id}`)}
                                             className="rounded-full border border-[#EAE3D9] p-1.5 text-red-700 hover:bg-red-50"
                                         >
                                             <Trash2 className="h-4 w-4" />

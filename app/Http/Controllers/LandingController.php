@@ -2,8 +2,8 @@
 
 namespace App\Http\Controllers;
 
-use App\Models\Article;
 use App\Models\Review;
+use App\Models\Voucher;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -11,23 +11,51 @@ class LandingController extends Controller
 {
     public function index(): Response
     {
-        $dbArticles = Article::query()
-            ->where('is_published', true)
-            ->orderByDesc('published_at')
-            ->limit(3)
-            ->get()
-            ->map(fn (Article $article) => [
-                'slug' => $article->slug,
-                'title' => $article->title,
-                'excerpt' => $article->excerpt ?? '',
-                'body' => $article->body,
-                'category' => 'Jurnal Roastery',
-                'published_at' => $article->published_at?->setTimezone('Asia/Jakarta')->format('d M Y') ?? '',
-                'read_time' => '3 mnt baca',
-                'image' => $article->thumbnail ?: '/images/articles/single-origin-gayo.svg',
-            ])
-            ->values()
-            ->all();
+        $nowWib = now('Asia/Jakarta');
+
+        $activeVoucher = Voucher::query()
+            ->where('is_active', true)
+            ->where(function ($query) use ($nowWib): void {
+                $query->whereNull('starts_at')->orWhere('starts_at', '<=', $nowWib);
+            })
+            ->where(function ($query) use ($nowWib): void {
+                $query->whereNull('expires_at')->orWhere('expires_at', '>=', $nowWib);
+            })
+            ->where(function ($query): void {
+                $query->whereNull('usage_limit')->orWhereColumn('used_count', '<', 'usage_limit');
+            })
+            ->orderByDesc('discount_value')
+            ->first();
+
+        $promo = null;
+
+        if ($activeVoucher) {
+            $discountLabel = $activeVoucher->discount_type === 'percent'
+                ? "Diskon {$activeVoucher->discount_value}%"
+                : 'Potongan Rp'.number_format($activeVoucher->discount_value, 0, ',', '.');
+
+            $terms = [];
+            if ($activeVoucher->min_subtotal > 0) {
+                $terms[] = 'Minimal belanja Rp'.number_format($activeVoucher->min_subtotal, 0, ',', '.');
+            }
+            if ($activeVoucher->max_discount) {
+                $terms[] = 'Maksimal potongan Rp'.number_format($activeVoucher->max_discount, 0, ',', '.');
+            }
+            if ($activeVoucher->usage_limit !== null) {
+                $remaining = max(0, $activeVoucher->usage_limit - $activeVoucher->used_count);
+                $terms[] = "Tersisa {$remaining} kuota";
+            }
+
+            $promo = [
+                'code' => $activeVoucher->code,
+                'title' => $activeVoucher->name,
+                'discount_label' => $discountLabel,
+                'ends_label' => $activeVoucher->expires_at
+                    ? 'Berlaku sampai '.$activeVoucher->expires_at->copy()->setTimezone('Asia/Jakarta')->format('d M Y')
+                    : 'Promo aktif hari ini',
+                'terms' => $terms,
+            ];
+        }
 
         $dbReviews = Review::query()
             ->where('is_approved', true)
@@ -45,6 +73,7 @@ class LandingController extends Controller
             ->all();
 
         return Inertia::render('Landing', [
+            'navbarDockOnScroll' => (bool) config('roast.navbar_dock_on_scroll', true),
             'brand' => [
                 'name' => 'ROAST & RISE',
                 'tagline' => 'Coffee · Bakery · Daily Ritual',
@@ -52,137 +81,82 @@ class LandingController extends Controller
                 'location' => 'Jl. Kemang Timur No. 42, Jakarta Selatan',
                 'roastNote' => 'Dipanggang segar setiap Selasa & Jumat dalam batch kecil.',
             ],
-            'bakeryHighlights' => [
+            'showcaseItems' => [
                 [
-                    'id' => 'pistachio-croissant',
-                    'name' => 'Pistachio Croissant',
-                    'subtitle' => 'Lapisan renyah, praline gurih',
-                    'description' => 'Croissant 27 lapis dengan isian krim pistachio panggang dan taburan kacang cincang.',
-                    'price' => 38000,
-                    'tag' => 'Panggang Pagi',
-                    'tint' => '#E9ECE4',
-                    'accent' => '#1B3B2B',
-                    'image' => '/images/products/pistachio-croissant.svg',
-                ],
-                [
-                    'id' => 'dark-choco-brioche',
-                    'name' => 'Dark Choco Brioche',
-                    'subtitle' => 'Lembut, cokelat 70% pekat',
-                    'description' => 'Brioche mentega fermentasi lambat dengan ganache cokelat hitam lokal.',
-                    'price' => 34000,
-                    'tag' => 'Favorit',
-                    'tint' => '#EFE6D8',
+                    'id' => 'tiramisu',
+                    'name' => 'Classic Mascarpone Tiramisu',
+                    'category' => 'Artisan Bakery',
+                    'badge' => 'Signature Dessert',
+                    'description' => 'Ladyfinger direndam double espresso Gayo, dilapisi krim mascarpone lembut dan taburan kakao murni.',
+                    'price' => 45000,
+                    'rating' => '4.9',
+                    'notes' => ['Espresso Soaked', 'Mascarpone', 'Rich Cacao'],
+                    'tint' => '#FAF7F2',
                     'accent' => '#C47344',
-                    'image' => '/images/products/dark-choco-brioche.svg',
+                    'image' => '/images/assets/showcase_tiramisu.webp',
                 ],
                 [
-                    'id' => 'berry-danish',
-                    'name' => 'Wild Berry Danish',
-                    'subtitle' => 'Segar, custard vanila lembut',
-                    'description' => 'Pastry renyah berlapis custard madagascar dan kompot beri musiman.',
+                    'id' => 'croissant',
+                    'name' => '27-Layer Butter Croissant',
+                    'category' => 'Artisan Bakery',
+                    'badge' => 'Panggang 06.30',
+                    'description' => 'Adonan fermentasi dingin 48 jam dengan mentega Prancis beraroma kacang yang renyah di luar dan lembut di dalam.',
                     'price' => 36000,
-                    'tag' => 'Musiman',
-                    'tint' => '#F4E6E2',
-                    'accent' => '#9E4B3B',
-                    'image' => '/images/products/berry-danish.svg',
+                    'rating' => '4.9',
+                    'notes' => ['Flaky Layers', 'Cultured Butter', 'Warm Oven'],
+                    'tint' => '#F7F1E7',
+                    'accent' => '#C47344',
+                    'image' => '/images/assets/showcase_croissant.webp',
                 ],
-            ],
-            'bestSellers' => [
                 [
-                    'id' => 'brown-butter-latte',
-                    'name' => 'Brown Butter Oat Latte',
+                    'id' => 'buttercream-caramel-latte',
+                    'name' => 'Buttercream Caramel Latte',
                     'category' => 'Signature Espresso',
-                    'description' => 'Double espresso Gayo Wine dipadukan susu oat creamy dan sirup brown butter buatan dapur kami.',
+                    'badge' => 'Best Seller',
+                    'description' => 'Espresso panggang medium-light dengan saus karamel asin buatan dapur dan foam buttercream lembut.',
                     'price' => 42000,
                     'rating' => '4.9',
-                    'badge' => 'Paling Laris',
-                    'notes' => ['Caramelized', 'Nutty', 'Velvety'],
-                    'image' => '/images/products/brown-butter-latte.svg',
+                    'notes' => ['Salted Caramel', 'Velvety', 'Espresso'],
+                    'tint' => '#F5EDE2',
+                    'accent' => '#1B3B2B',
+                    'image' => '/images/assets/showcase_caramel_latte.webp',
                 ],
                 [
-                    'id' => 'espresso-tonic',
-                    'name' => 'Yuzu Espresso Tonic',
-                    'category' => 'Refreshing Brew',
-                    'description' => 'Ekstraksi espresso Ethiopia floral di atas tonic dingin dengan sentuhan kulit yuzu segar.',
-                    'price' => 39000,
-                    'rating' => '4.8',
-                    'badge' => 'Pilihan Siang',
-                    'notes' => ['Citrus', 'Crisp', 'Floral'],
-                    'image' => '/images/products/espresso-tonic.svg',
-                ],
-                [
-                    'id' => 'matcha-oat-cloud',
-                    'name' => 'Uji Matcha Cloud',
-                    'category' => 'Non-Coffee',
-                    'description' => 'Matcha ceremonial grade dari Uji dikocok lembut dengan cold foam vanila dan susu oat.',
+                    'id' => 'iced-uji-matcha-latte',
+                    'name' => 'Iced Uji Matcha Latte',
+                    'category' => 'Ceremonial Tea',
+                    'badge' => 'Favorit Siang',
+                    'description' => 'Matcha ceremonial grade dari Uji dikocok segar bersama susu pilihan dan sentuhan manis alami.',
                     'price' => 44000,
-                    'rating' => '4.9',
-                    'badge' => 'Favorit Bakery',
-                    'notes' => ['Umami', 'Creamy', 'Clean'],
-                    'image' => '/images/products/matcha-oat-cloud.svg',
-                ],
-                [
-                    'id' => 'cold-brew-citrus',
-                    'name' => '18-Hour Cold Brew',
-                    'category' => 'Slow Steep',
-                    'description' => 'Seduhan dingin 18 jam biji Toraja Sapan dengan body tebal, cokelat hitam, dan aftertaste bersih.',
-                    'price' => 36000,
-                    'rating' => '4.7',
-                    'badge' => 'Batch Terbatas',
-                    'notes' => ['Dark Cacao', 'Smooth', 'Bold'],
-                    'image' => '/images/products/cold-brew-citrus.svg',
+                    'rating' => '4.8',
+                    'notes' => ['Uji Ceremonial', 'Umami', 'Creamy'],
+                    'tint' => '#F2F4EE',
+                    'accent' => '#1B3B2B',
+                    'image' => '/images/assets/showcase_matcha_latte.webp',
                 ],
             ],
-            'articles' => ! empty($dbArticles) ? $dbArticles : [
-                [
-                    'slug' => 'mengenal-karakter-gayo-pantang-tawar',
-                    'title' => 'Mengenal Karakter Kopi Gayo dalam Batch Roast Mingguan Kami',
-                    'excerpt' => 'Mengapa kami memilih profil medium-light untuk menjaga rasa manis alami buah batu dan cokelat susu.',
-                    'category' => 'Roastery Notes',
-                    'published_at' => '24 Des 2026',
-                    'read_time' => '4 mnt baca',
-                    'image' => '/images/articles/single-origin-gayo.svg',
-                ],
-                [
-                    'slug' => 'rahasia-laminasi-croissant-pagi',
-                    'title' => 'Di Balik 27 Lapisan Croissant yang Keluar dari Oven Pukul 06.30',
-                    'excerpt' => 'Suhu ruang, mentega fermentasi, dan kesabaran 48 jam sebelum adonan menyentuh loyang.',
-                    'category' => 'Bakery Craft',
-                    'published_at' => '19 Des 2026',
-                    'read_time' => '5 mnt baca',
-                    'image' => '/images/articles/butter-lamination.svg',
-                ],
-                [
-                    'slug' => 'ritual-seduh-manual-di-rumah',
-                    'title' => 'Panduan Sederhana Menyeduh V60 di Rumah Tanpa Timbangan Rumit',
-                    'excerpt' => 'Rasio praktis, suhu air ideal, dan cara membaca aliran ekstraksi untuk pagi yang lebih tenang.',
-                    'category' => 'Brew Guide',
-                    'published_at' => '12 Des 2026',
-                    'read_time' => '3 mnt baca',
-                    'image' => '/images/articles/morning-pour-over.svg',
-                ],
-            ],
+            'promo' => $promo,
             'reviews' => ! empty($dbReviews) ? $dbReviews : [
                 [
                     'id' => 1,
                     'author' => 'Nadia Kusuma',
                     'role' => 'Arsitek · Pelanggan Pagi',
                     'rating' => 5,
-                    'quote' => 'Brown Butter Oat Latte dan Pistachio Croissant di sini selalu konsisten. Tempat paling tenang sebelum jam kerja dimulai.',
+                    'quote' => 'Buttercream Caramel Latte dan Croissant di sini selalu konsisten. Tempat paling tenang sebelum jam kerja dimulai.',
                 ],
                 [
                     'id' => 2,
                     'author' => 'Raka Pratama',
                     'role' => 'Desainer Produk',
                     'rating' => 5,
-                    'quote' => 'Suka sekali dengan aroma roastery-nya yang tidak berlebihan. Cold brew-nya bersih dan pastry-nya masih hangat saat disajikan.',
+                    'quote' => 'Suka sekali dengan aroma roastery-nya yang tidak berlebihan. Tiramisu-nya lembut dan pastry-nya masih hangat.',
                 ],
                 [
                     'id' => 3,
                     'author' => 'Sinta Maharani',
                     'role' => 'Penulis Lepas',
                     'rating' => 5,
-                    'quote' => 'Pelayanannya hangat, musiknya pas, dan Yuzu Espresso Tonic mereka benar-benar menyegarkan di siang hari.',
+                    'quote' => 'Pelayanannya hangat, musiknya pas, dan Iced Uji Matcha Latte mereka benar-benar menyegarkan di siang hari.',
                 ],
             ],
         ]);

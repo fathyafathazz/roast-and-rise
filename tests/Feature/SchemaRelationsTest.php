@@ -5,7 +5,6 @@ namespace Tests\Feature;
 use App\Enums\OrderStatus;
 use App\Enums\PaymentStatus;
 use App\Enums\PointLedgerType;
-use App\Models\Article;
 use App\Models\Category;
 use App\Models\DailyQueueCounter;
 use App\Models\Modifier;
@@ -114,14 +113,5 @@ class SchemaRelationsTest extends TestCase
             'description' => 'Poin order RR-20261229-001',
         ]);
         $this->assertSame(PointLedgerType::Earn, $ledger->type);
-
-        $article = Article::create([
-            'title' => 'Catatan Seduh Gayo',
-            'slug' => 'catatan-seduh-gayo',
-            'body' => 'Konten artikel.',
-            'is_published' => true,
-            'published_at' => now(),
-        ]);
-        $this->assertTrue($article->is_published);
     }
 }
