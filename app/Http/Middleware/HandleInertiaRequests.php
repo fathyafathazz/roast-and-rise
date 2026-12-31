@@ -47,6 +47,7 @@ class HandleInertiaRequests extends Middleware
                     'points_balance' => $request->user()->points_balance,
                 ] : null,
             ],
+            'taxPercent' => (int) config('roast.tax_percent', 10),
             'flash' => [
                 'success' => $request->session()->get('success'),
             ],

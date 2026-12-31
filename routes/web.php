@@ -12,6 +12,7 @@ use App\Http\Controllers\Auth\AuthController;
 use App\Http\Controllers\Auth\GoogleAuthController;
 use App\Http\Controllers\Customer\MenuController;
 use App\Http\Controllers\Customer\OrderController;
+use App\Http\Controllers\Customer\OrderQuoteController;
 use App\Http\Controllers\Customer\PaymentController;
 use App\Http\Controllers\Customer\ReviewController as CustomerReviewController;
 use App\Http\Controllers\LandingController;
@@ -23,10 +24,12 @@ use Illuminate\Support\Facades\Route;
 Route::get('/', [LandingController::class, 'index'])->name('landing');
 Route::get('/menu', [MenuController::class, 'index'])->name('menu.index');
 Route::post('/orders', [OrderController::class, 'store'])->name('orders.store');
+Route::get('/orders/quote', OrderQuoteController::class)->middleware('throttle:60,1')->name('orders.quote');
 Route::post('/webhooks/doku', [DokuWebhookController::class, 'handle'])->name('webhooks.doku');
 
 Route::middleware('auth')->group(function () {
     Route::get('/orders', [OrderController::class, 'index'])->name('orders.index');
+    Route::get('/orders/updates', [OrderController::class, 'updates'])->name('orders.updates');
     Route::get('/orders/{order}', [OrderController::class, 'show'])->name('orders.show');
     Route::post('/orders/{order}/pay', [PaymentController::class, 'initiate'])->name('orders.pay');
     Route::post('/orders/{order}/proof', [PaymentController::class, 'submitProof'])->name('orders.proof');

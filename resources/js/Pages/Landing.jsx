@@ -2,7 +2,7 @@ import { ProfileMenu } from '../Components/ProfileMenu';
 import { useEffect, useRef, useState } from 'react';
 import { Head, Link, usePage } from '@inertiajs/react';
 import { AnimatePresence, motion, useReducedMotion, useScroll, useTransform } from 'framer-motion';
-import { ArrowRight, ChevronDown, Menu as MenuIcon, Star, User, X } from 'lucide-react';
+import { ArrowRight, ChevronDown, Coffee, Menu as MenuIcon, Star, User, X } from 'lucide-react';
 import { MenuShowcase } from '../Components/Landing/MenuShowcase';
 import { FloatingBeansLayer } from '../Components/Landing/FloatingBeansLayer';
 import { PromoBanner } from '../Components/Landing/PromoBanner';
@@ -75,6 +75,19 @@ export default function Landing({
                   transition: { duration: 0.7, delay, ease: [0.22, 1, 0.36, 1] },
               };
 
+    // Tombol "Pesan" melayang (HP): muncul setelah hero, sembunyi di section sajian
+    const [showFloating, setShowFloating] = useState(false);
+    useEffect(() => {
+        const update = () => {
+            const menu = document.getElementById('best-seller')?.getBoundingClientRect();
+            const inMenu = menu && menu.top < window.innerHeight * 0.6 && menu.bottom > window.innerHeight * 0.6;
+            setShowFloating(window.scrollY > window.innerHeight * 0.7 && !inMenu);
+        };
+        update();
+        window.addEventListener('scroll', update, { passive: true });
+        return () => window.removeEventListener('scroll', update);
+    }, []);
+
     const accountHref = auth?.user
         ? auth.user.role === 'admin'
             ? '/admin'
@@ -113,13 +126,13 @@ export default function Landing({
                     }`}
                 >
                     <div
-                        className={`mx-auto flex items-center justify-between gap-4 border-[#EAE3D9]/90 backdrop-blur-md transition-all duration-300 ${
+                        className={`mx-auto flex items-center justify-between gap-2 border-[#EAE3D9]/90 md:gap-4 backdrop-blur-md transition-all duration-300 ${
                             isDocked
                                 ? 'max-w-full rounded-none border-b bg-[#FAF7F2]/95 px-5 py-3.5 sm:px-10'
                                 : 'max-w-4xl rounded-full border bg-[#FAF7F2]/88 px-4 py-2.5 shadow-sm sm:px-5'
                         }`}
                     >
-                        <div className="flex items-center gap-4">
+                        <div className="order-3 flex items-center gap-4 md:order-1">
                             <button
                                 type="button"
                                 onClick={() => setMobileMenuOpen((v) => !v)}
@@ -143,7 +156,7 @@ export default function Landing({
                             </nav>
                         </div>
 
-                        <a href="#top" className="flex items-center gap-2.5">
+                        <a href="#top" className="order-1 mr-auto flex items-center gap-2.5 md:order-2 md:mr-0">
                             <img
                                 src="/images/assets/web_icon_bg.png"
                                 alt="Logo ROAST & RISE"
@@ -154,7 +167,7 @@ export default function Landing({
                             </span>
                         </a>
 
-                        <div className="flex items-center gap-2">
+                        <div className="order-2 flex items-center gap-2 md:order-3">
                             {auth?.user ? (
                                 <ProfileMenu />
                             ) : (
@@ -168,7 +181,7 @@ export default function Landing({
 
                             <Link
                                 href="/menu"
-                                className="inline-flex min-h-11 items-center rounded-full bg-[#1B3B2B] px-5 text-xs font-semibold text-white transition-colors hover:bg-[#2B1D16]"
+                                className="hidden min-h-11 items-center rounded-full bg-[#1B3B2B] px-5 md:inline-flex text-xs font-semibold text-white transition-colors hover:bg-[#2B1D16]"
                             >
                                 Menu
                             </Link>
@@ -227,6 +240,24 @@ export default function Landing({
                         )}
                     </AnimatePresence>
                 </header>
+
+                <AnimatePresence>
+                    {showFloating && !mobileMenuOpen && (
+                        <motion.div
+                            initial={shouldReduceMotion ? false : { opacity: 0, y: 24 }}
+                            animate={{ opacity: 1, y: 0 }}
+                            exit={{ opacity: 0, y: shouldReduceMotion ? 0 : 24 }}
+                            className="fixed right-4 bottom-5 z-40 md:hidden"
+                        >
+                            <Link
+                                href="/menu"
+                                className="inline-flex min-h-13 items-center gap-2 rounded-full bg-[#1B3B2B] px-6 text-sm font-semibold text-white shadow-xl ring-2 ring-[#FAF7F2]/60"
+                            >
+                                <Coffee className="h-4 w-4" aria-hidden="true" /> Pesan
+                            </Link>
+                        </motion.div>
+                    )}
+                </AnimatePresence>
 
                 <main id="top" className="relative z-10">
                     {/* 1. HERO: teks di tengah + zoom saat scroll */}

@@ -54,6 +54,7 @@ class PaymentController extends Controller
 
         $order->update([
             'payment_status' => PaymentStatus::PendingVerification,
+            'proof_submitted_at' => now(),
             'payment_proof_path' => $proofPath,
             'payment_proof_note' => $validated['proof_note'] ?? $order->payment_proof_note,
         ]);

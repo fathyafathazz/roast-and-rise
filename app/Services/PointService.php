@@ -78,7 +78,7 @@ class PointService
         }
 
         $unit = max(1, (int) config('roast.point_earn_unit', 10000));
-        $pointsEarned = intdiv((int) $order->total_amount, $unit);
+        $pointsEarned = intdiv(max(0, (int) $order->total_amount - (int) $order->tax_amount), $unit);
 
         if ($pointsEarned <= 0) {
             return;

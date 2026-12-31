@@ -14,6 +14,7 @@ use App\Models\OrderItem;
 use App\Models\OrderItemModifier;
 use App\Models\Product;
 use App\Services\QueueNumberService;
+use App\Services\TaxService;
 use App\Services\VoucherService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Facades\DB;
@@ -61,10 +62,12 @@ class PosController extends Controller
                     ])
                     ->orWhere('payment_status', PaymentStatus::PendingVerification->value);
             })
+            // Pesanan aktif selalu didahulukan supaya tidak terpotong limit saat ramai.
+            ->orderByRaw("CASE WHEN order_status IN ('completed', 'cancelled') THEN 1 ELSE 0 END")
             ->orderByRaw('CASE WHEN queue_number IS NULL THEN 1 ELSE 0 END')
             ->orderBy('queue_number')
             ->latest()
-            ->limit(60)
+            ->limit(100)
             ->get();
 
         return Inertia::render('Staff/Pos', [
@@ -178,6 +181,8 @@ class PosController extends Controller
             }
 
             $queue = $queueService->next();
+            $base = max(0, $subtotal - $voucherDiscount);
+            $tax = app(TaxService::class)->calculate($base);
 
             $order = Order::create([
                 'order_number' => 'POS-'.now('Asia/Jakarta')->format('Ymd').'-'.strtoupper(Str::random(5)),
@@ -200,7 +205,8 @@ class PosController extends Controller
                 'points_redeemed' => 0,
                 'points_discount' => 0,
                 'delivery_fee' => 0,
-                'total_amount' => max(0, $subtotal - $voucherDiscount),
+                ...$tax,
+                'total_amount' => $base + $tax['tax_amount'],
                 'queue_number' => $queue['queue_number'],
                 'queue_date' => $queue['queue_date'],
                 'notes' => $validated['notes'] ?? null,

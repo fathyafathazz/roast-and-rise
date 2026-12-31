@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { router, usePage } from '@inertiajs/react';
 import { Minus, Plus, Trash2, X } from 'lucide-react';
+import { PriceBreakdown, useQuote } from '../PriceBreakdown';
 
 function formatRupiah(amount) {
     return new Intl.NumberFormat('id-ID', {
@@ -36,11 +37,12 @@ export function CartCheckoutSheet({
     const [submitting, setSubmitting] = useState(false);
     const [idempotencyKey, setIdempotencyKey] = useState(() => makeIdempotencyKey());
 
+    const subtotal = cart.reduce((sum, item) => sum + item.unit_total * item.quantity, 0);
+    const { quote, pending, failed } = useQuote(subtotal, voucherCode, auth?.user ? Number(pointsToRedeem || 0) : 0);
+
     if (!open) {
         return null;
     }
-
-    const subtotal = cart.reduce((sum, item) => sum + item.unit_total * item.quantity, 0);
 
     const handleSubmit = (e) => {
         e.preventDefault();
@@ -267,21 +269,19 @@ export function CartCheckoutSheet({
                             </div>
                         )}
 
-                        <div className="flex items-center justify-between border-t border-[#EAE3D9] pt-4">
-                            <div>
-                                <p className="text-xs text-[#2B1D16]/65">Total Estimasi</p>
-                                <p className="text-lg font-bold text-[#1B3B2B] tabular-nums">
-                                    {formatRupiah(subtotal)}
-                                </p>
-                            </div>
-                            <button
-                                type="submit"
-                                disabled={submitting}
-                                className="rounded-full bg-[#1B3B2B] px-6 py-3 text-sm font-semibold text-white hover:bg-[#2B1D16] disabled:opacity-60"
-                            >
-                                {submitting ? 'Memproses...' : 'Buat Pesanan'}
-                            </button>
+                        <div className="space-y-3 rounded-2xl border border-[#EAE3D9] bg-white p-4">
+                            <PriceBreakdown data={quote} />
+                            {pending && <p className="text-xs text-[#2B1D16]/60">Menghitung potongan…</p>}
+                            {quote.voucher_error && <p role="alert" className="text-xs font-medium text-red-700">{quote.voucher_error}</p>}
+                            {failed && <p className="text-xs text-red-700">Potongan belum bisa dihitung. Cek lagi totalnya setelah pesanan dibuat.</p>}
                         </div>
+                        <button
+                            type="submit"
+                            disabled={submitting || pending || Boolean(quote.voucher_error)}
+                            className="w-full rounded-full bg-[#1B3B2B] px-6 py-3 text-sm font-semibold text-white hover:bg-[#2B1D16] disabled:opacity-60"
+                        >
+                            {submitting ? 'Memproses...' : 'Buat Pesanan'}
+                        </button>
                     </form>
                 )}
             </div>

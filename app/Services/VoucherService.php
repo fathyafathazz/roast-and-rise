@@ -14,11 +14,32 @@ class VoucherService
      */
     public function applyToSubtotal(string $rawCode, int $subtotal, string $errorField = 'voucher_code'): array
     {
+        $result = $this->resolve($rawCode, $subtotal, $errorField, true);
+        $result['voucher']->increment('used_count');
+
+        return $result;
+    }
+
+    /**
+     * Hitung potongan tanpa memakai kuota voucher.
+     *
+     * @return array{voucher: Voucher, discount: int}
+     */
+    public function preview(string $rawCode, int $subtotal): array
+    {
+        return $this->resolve($rawCode, $subtotal, 'voucher_code', false);
+    }
+
+    /**
+     * @return array{voucher: Voucher, discount: int}
+     */
+    private function resolve(string $rawCode, int $subtotal, string $errorField, bool $lock): array
+    {
         $code = strtoupper(trim($rawCode));
 
         $voucher = Voucher::query()
             ->where('code', $code)
-            ->lockForUpdate()
+            ->when($lock, fn ($query) => $query->lockForUpdate())
             ->first();
 
         if (! $voucher || ! $voucher->is_active) {
@@ -62,8 +83,6 @@ class VoucherService
         }
 
         $discount = max(0, min($discount, $subtotal));
-
-        $voucher->increment('used_count');
 
         return [
             'voucher' => $voucher,

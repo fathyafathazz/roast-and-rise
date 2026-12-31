@@ -14,6 +14,7 @@ use App\Models\OrderItemModifier;
 use App\Models\Product;
 use App\Services\Payment\PaymentGatewayManager;
 use App\Services\PointService;
+use App\Services\TaxService;
 use App\Services\VoucherService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
@@ -31,13 +32,24 @@ class OrderController extends Controller
     {
         $orders = Order::query()
             ->where('user_id', $request->user()->id)
-            ->with(['items.modifiers'])
+            ->with(['items.modifiers', 'items.product:id,image'])
             ->latest()
             ->get();
 
         return Inertia::render('Customer/Orders', [
             'orders' => $orders,
         ]);
+    }
+
+    public function updates(Request $request): JsonResponse
+    {
+        $orders = Order::query()
+            ->where('user_id', $request->user()->id)
+            ->latest()
+            ->limit(5)
+            ->get(['id', 'order_number', 'order_status', 'payment_status', 'delivery_status']);
+
+        return response()->json(['orders' => $orders]);
     }
 
     public function show(Order $order): Response
@@ -174,6 +186,8 @@ class OrderController extends Controller
 
             $afterVoucher = max(0, $subtotal - $voucherDiscount);
 
+            $tax = app(TaxService::class)->calculate($afterVoucher);
+
             $order = Order::create([
                 'order_number' => 'RR-'.now('Asia/Jakarta')->format('Ymd').'-'.strtoupper(Str::random(5)),
                 'idempotency_key' => $idempotencyKey,
@@ -193,7 +207,8 @@ class OrderController extends Controller
                 'points_redeemed' => 0,
                 'points_discount' => 0,
                 'delivery_fee' => 0,
-                'total_amount' => $afterVoucher,
+                ...$tax,
+                'total_amount' => $afterVoucher + $tax['tax_amount'],
                 'notes' => $validated['notes'] ?? null,
                 'expires_at' => now()->addMinutes((int) config('roast.payment_expiry_minutes', 15)),
             ]);
@@ -206,11 +221,15 @@ class OrderController extends Controller
                     $afterVoucher,
                 );
 
+                $base = max(0, $afterVoucher - $pointsDiscount);
+                $tax = app(TaxService::class)->calculate($base);
+
                 $order->update([
+                    ...$tax,
                     'points_redeemed' => $pointsToRedeem,
                     'points_discount' => $pointsDiscount,
                     'discount_amount' => $voucherDiscount + $pointsDiscount,
-                    'total_amount' => max(0, $afterVoucher - $pointsDiscount),
+                    'total_amount' => $base + $tax['tax_amount'],
                 ]);
             }
 
