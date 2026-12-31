@@ -30,7 +30,10 @@ class SalesReportService
         $voucherDiscount = (int) $paidOrders->sum('voucher_discount');
         $pointsDiscount = (int) $paidOrders->sum('points_discount');
         $totalDiscount = (int) $paidOrders->sum('discount_amount');
-        $netSales = (int) $paidOrders->sum('total_amount');
+        $totalReceived = (int) $paidOrders->sum('total_amount');
+        $taxTotal = (int) $paidOrders->sum('tax_amount');
+        // PB1 adalah titipan pajak daerah, bukan pendapatan toko.
+        $netSales = $totalReceived - $taxTotal;
 
         $ojolOrders = $paidOrders->filter(
             fn (Order $order) => $order->ojol_commission_amount > 0 || $order->order_type === 'ojol'
@@ -81,6 +84,8 @@ class SalesReportService
                 'points_discount_total' => $pointsDiscount,
                 'total_discount' => $totalDiscount,
                 'net_sales' => $netSales,
+                'tax_total' => $taxTotal,
+                'total_received' => $totalReceived,
                 'ojol_orders_count' => $ojolOrders->count(),
                 'ojol_commission_total' => $ojolCommissionTotal,
                 'points_earned' => (int) $pointMovements->where('type', PointLedgerType::Earn)->sum('points'),
@@ -103,6 +108,7 @@ class SalesReportService
                 'payment_method' => $order->payment_method,
                 'subtotal' => $order->subtotal,
                 'discount_amount' => $order->discount_amount,
+                'tax_amount' => (int) $order->tax_amount,
                 'total_amount' => $order->total_amount,
                 'ojol_platform' => $order->ojol_platform,
                 'ojol_commission_amount' => $order->ojol_commission_amount,

@@ -1,6 +1,7 @@
 import { useState } from 'react';
-import { Head, Link, router, useForm } from '@inertiajs/react';
-import { LogOut, Minus, Plus, ShieldAlert, Trash2 } from 'lucide-react';
+import { router, useForm, usePage } from '@inertiajs/react';
+import AdminLayout from '../../Components/Admin/AdminLayout';
+import { Minus, Plus, ShieldAlert, Trash2 } from 'lucide-react';
 
 function formatRupiah(amount) {
     return new Intl.NumberFormat('id-ID', {
@@ -19,7 +20,10 @@ export default function Catalog({
     vouchers = [],
     reviews = [],
 }) {
-    const [tab, setTab] = useState('products');
+    const { url } = usePage();
+    const urlTab = new URLSearchParams(url.split('?')[1] ?? '').get('tab');
+    const [tab, setTab] = useState(urlTab ?? 'products');
+    const section = tab === 'vouchers' ? 'Voucher' : tab === 'reviews' ? 'Ulasan' : 'Produk';
     const [editingProduct, setEditingProduct] = useState(null);
 
     const productForm = useForm({
@@ -118,53 +122,7 @@ export default function Catalog({
     };
 
     return (
-        <>
-            <Head title="Admin Katalog & Stok" />
-
-            <div className="min-h-screen bg-[#FAF7F2] text-[#2B1D16]">
-                <header className="border-b border-[#EAE3D9] bg-white">
-                    <div className="mx-auto flex max-w-6xl items-center justify-between px-5 py-4 sm:px-8">
-                        <div>
-                            <p className="font-serif text-xl font-bold tracking-tight">
-                                ROAST <span className="text-[#C47344]">&amp;</span> RISE
-                            </p>
-                            <p className="text-xs text-[#2B1D16]/65">
-                                Panel Admin · Menu, Modifier &amp; Stok
-                            </p>
-                        </div>
-
-                        <div className="flex flex-wrap items-center gap-2.5">
-                            <Link
-                                href="/admin/reports"
-                                className="rounded-full border border-[#EAE3D9] px-4 py-2 text-xs font-semibold hover:bg-[#EFE6D8]"
-                            >
-                                Laporan &amp; Kas Kecil
-                            </Link>
-                            <Link
-                                href="/pos"
-                                className="rounded-full border border-[#EAE3D9] px-4 py-2 text-xs font-semibold hover:bg-[#EFE6D8]"
-                            >
-                                POS Kasir
-                            </Link>
-                            <a
-                                href="/"
-                                className="rounded-full border border-[#EAE3D9] px-4 py-2 text-xs font-semibold hover:bg-[#EFE6D8]"
-                            >
-                                Lihat Landing
-                            </a>
-                            <button
-                                type="button"
-                                onClick={() => router.post('/logout')}
-                                className="inline-flex items-center gap-1.5 rounded-full bg-[#1B3B2B] px-4 py-2 text-xs font-semibold text-white hover:bg-[#2B1D16]"
-                            >
-                                <LogOut className="h-3.5 w-3.5" />
-                                Keluar
-                            </button>
-                        </div>
-                    </div>
-                </header>
-
-                <main className="mx-auto max-w-6xl px-5 py-8 sm:px-8">
+        <AdminLayout title={section} subtitle={section === 'Produk' ? 'Menu, kategori, modifier, dan stok' : undefined}>
                     {demoMode && (
                         <div className="mb-6 flex items-start gap-3 rounded-2xl border border-[#C47344]/30 bg-[#EFE6D8] px-4 py-3 text-xs text-[#2B1D16]">
                             <ShieldAlert className="mt-0.5 h-4 w-4 shrink-0 text-[#C47344]" />
@@ -175,13 +133,11 @@ export default function Catalog({
                     )}
 
                     {/* Tabs */}
-                    <div className="mb-6 flex flex-wrap gap-2">
+                    <div className={`mb-6 flex flex-wrap gap-2 ${section === 'Produk' ? '' : 'hidden'}`}>
                         {[
                             { key: 'products', label: `Produk & Stok (${products.length})` },
                             { key: 'categories', label: `Kategori (${categories.length})` },
                             { key: 'modifiers', label: `Modifier (${modifierGroups.length})` },
-                            { key: 'vouchers', label: `Voucher (${vouchers.length})` },
-                            { key: 'reviews', label: `Ulasan (${reviews.length})` },
                         ].map((item) => (
                             <button
                                 key={item.key}
@@ -732,8 +688,6 @@ export default function Catalog({
                             )}
                         </div>
                     )}
-                </main>
-            </div>
-        </>
+        </AdminLayout>
     );
 }

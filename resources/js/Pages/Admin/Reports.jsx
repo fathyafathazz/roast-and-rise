@@ -1,6 +1,7 @@
 import { useState } from 'react';
-import { Head, Link, router, useForm, usePage } from '@inertiajs/react';
-import { ArrowDownCircle, ArrowUpCircle, Download, LogOut } from 'lucide-react';
+import { router, useForm, usePage } from '@inertiajs/react';
+import { ArrowDownCircle, ArrowUpCircle, Download } from 'lucide-react';
+import AdminLayout from '../../Components/Admin/AdminLayout';
 
 function formatRupiah(amount) {
     return new Intl.NumberFormat('id-ID', {
@@ -43,47 +44,8 @@ export default function Reports({
     };
 
     return (
-        <>
-            <Head title="Laporan & Kas Kecil" />
-
-            <div className="min-h-screen bg-[#FAF7F2] text-[#2B1D16]">
-                <header className="border-b border-[#EAE3D9] bg-white">
-                    <div className="mx-auto flex max-w-6xl items-center justify-between px-4 py-4 sm:px-6 lg:px-8">
-                        <div>
-                            <p className="font-serif text-xl font-bold tracking-tight">
-                                ROAST <span className="text-[#C47344]">&amp;</span> RISE · Laporan
-                            </p>
-                            <p className="text-xs text-[#2B1D16]/65">
-                                Rekap Penjualan WIB, Komisi Ojol &amp; Kas Kecil
-                            </p>
-                        </div>
-
-                        <div className="flex flex-wrap items-center gap-2.5">
-                            <Link
-                                href="/admin"
-                                className="rounded-full border border-[#EAE3D9] px-4 py-2 text-xs font-semibold hover:bg-[#EFE6D8]"
-                            >
-                                Katalog Admin
-                            </Link>
-                            <Link
-                                href="/pos"
-                                className="rounded-full border border-[#EAE3D9] px-4 py-2 text-xs font-semibold hover:bg-[#EFE6D8]"
-                            >
-                                POS Kasir
-                            </Link>
-                            <button
-                                type="button"
-                                onClick={() => router.post('/logout')}
-                                className="inline-flex items-center gap-1.5 rounded-full bg-[#1B3B2B] px-4 py-2 text-xs font-semibold text-white"
-                            >
-                                <LogOut className="h-3.5 w-3.5" />
-                                Keluar
-                            </button>
-                        </div>
-                    </div>
-                </header>
-
-                <main className="mx-auto max-w-6xl space-y-6 px-4 py-6 sm:px-6 lg:px-8">
+        <AdminLayout title="Laporan" subtitle="Rekap penjualan (WIB), komisi ojol, dan kas kecil">
+            <div className="space-y-6">
                     {flash?.success && (
                         <div className="rounded-2xl border border-[#1B3B2B]/20 bg-[#1B3B2B]/10 px-4 py-3 text-xs font-medium text-[#1B3B2B]">
                             {flash.success}
@@ -136,22 +98,32 @@ export default function Reports({
                     </form>
 
                     {/* KPI Cards */}
-                    <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-5">
+                    <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
                         {[
                             {
-                                label: 'Omzet Kotor',
+                                label: 'Penjualan Kotor',
                                 value: formatRupiah(summary.gross_sales),
                                 sub: `${summary.paid_orders_count} order lunas`,
                             },
                             {
-                                label: 'Omzet Bersih',
-                                value: formatRupiah(summary.net_sales),
-                                sub: 'Setelah diskon & poin',
-                            },
-                            {
-                                label: 'Diskon Voucher + Poin',
+                                label: 'Diskon',
                                 value: formatRupiah(summary.total_discount),
                                 sub: `Voucher ${formatRupiah(summary.voucher_discount_total)}`,
+                            },
+                            {
+                                label: 'Penjualan Bersih',
+                                value: formatRupiah(summary.net_sales),
+                                sub: 'Setelah diskon, tanpa PB1',
+                            },
+                            {
+                                label: 'PB1 (Titipan Pajak)',
+                                value: formatRupiah(summary.tax_total),
+                                sub: 'Disetor ke daerah',
+                            },
+                            {
+                                label: 'Total Diterima',
+                                value: formatRupiah(summary.total_received),
+                                sub: 'Penjualan bersih + PB1',
                             },
                             {
                                 label: 'Komisi Ojol (Terpisah)',
@@ -183,6 +155,7 @@ export default function Reports({
                     <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
                         <div className="rounded-3xl border border-[#EAE3D9] bg-white p-5">
                             <h2 className="font-serif text-lg font-semibold">Rincian Metode Bayar</h2>
+                            <p className="text-xs text-[#2B1D16]/60">Uang diterima, termasuk PB1</p>
                             <div className="mt-3 space-y-2 text-xs">
                                 {byPaymentMethod.length === 0 ? (
                                     <p className="text-[#2B1D16]/60">Belum ada transaksi lunas.</p>
@@ -336,8 +309,7 @@ export default function Reports({
                             </div>
                         </div>
                     </div>
-                </main>
             </div>
-        </>
+        </AdminLayout>
     );
 }

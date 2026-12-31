@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\Admin\CatalogController;
 use App\Http\Controllers\Admin\CategoryController;
+use App\Http\Controllers\Admin\DashboardController;
 use App\Http\Controllers\Admin\ModifierController;
 use App\Http\Controllers\Admin\ModifierGroupController;
 use App\Http\Controllers\Admin\ProductController;
@@ -66,7 +67,7 @@ Route::middleware(['auth', 'role:admin'])
     ->prefix('admin')
     ->name('admin.')
     ->group(function () {
-        Route::get('/', [CatalogController::class, 'index'])->name('dashboard');
+        Route::get('/', DashboardController::class)->name('dashboard');
         Route::get('/catalog', [CatalogController::class, 'index'])->name('catalog');
 
         Route::post('/categories', [CategoryController::class, 'store'])->name('categories.store');
