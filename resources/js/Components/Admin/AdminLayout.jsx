@@ -14,9 +14,9 @@ function Logo() {
         <Link
             href="/admin"
             aria-label="ROAST & RISE, ke Dashboard"
-            className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-[#2B1D16] font-serif text-sm font-bold text-[#FAF7F2]"
+            className="block h-12 w-12 shrink-0 overflow-hidden rounded-2xl"
         >
-            R<span className="text-[#C47344]">&amp;</span>R
+            <img src="/images/assets/web_icon_bg.png" alt="" className="h-full w-full object-cover" />
         </Link>
     );
 }
@@ -49,8 +49,8 @@ function UtilityItems() {
     );
 }
 
-export default function AdminLayout({ title, subtitle, actions, children }) {
-    const { url } = usePage();
+export default function AdminLayout({ title, tabTitle = title, subtitle, actions, children }) {
+    const { url, props } = usePage();
     const [path, query = ''] = url.split('?');
     const tab = new URLSearchParams(query).get('tab');
     const items = MENU.map((item) => (
@@ -59,7 +59,7 @@ export default function AdminLayout({ title, subtitle, actions, children }) {
 
     return (
         <div className="min-h-screen bg-[#FAF7F2] text-[#2B1D16]">
-            <Head title={`${title} · Admin`} />
+            <Head title={`${tabTitle} · Admin`} />
 
             <aside className="fixed inset-y-0 left-0 z-40 hidden w-20 flex-col items-center gap-1 border-r border-[#EAE3D9] bg-white py-4 md:flex">
                 <Logo />
@@ -86,7 +86,14 @@ export default function AdminLayout({ title, subtitle, actions, children }) {
                         <UtilityItems />
                     </div>
                 </header>
-                <main className="mx-auto max-w-6xl px-4 py-5 sm:px-6 lg:px-8">{children}</main>
+                <main className="mx-auto max-w-6xl px-4 py-5 sm:px-6 lg:px-8">
+                    {props.flash?.success && (
+                        <p role="status" className="mb-4 rounded-2xl bg-[#E3EADB] px-4 py-3 text-sm font-medium text-[#1B3B2B]">
+                            {props.flash.success}
+                        </p>
+                    )}
+                    {children}
+                </main>
             </div>
 
             <nav aria-label="Menu admin" className="fixed inset-x-0 bottom-0 z-40 flex justify-around border-t border-[#EAE3D9] bg-white px-2 py-2 md:hidden">

@@ -1,4 +1,4 @@
-import { Link } from '@inertiajs/react';
+import { Link, usePage } from '@inertiajs/react';
 import { ChevronRight, CircleCheck, MessageSquare, PackageOpen, Wallet } from 'lucide-react';
 import AdminLayout from '../../Components/Admin/AdminLayout';
 
@@ -39,6 +39,9 @@ function Stat({ label, value, note }) {
 }
 
 export default function Dashboard({ today, yesterday, daily, topProducts, paymentMethods, pendingPayments, pendingReviews, lowStock, recentOrders }) {
+    const { auth } = usePage().props;
+    const hour = Number(new Date().toLocaleString('en-US', { hour: 'numeric', hourCycle: 'h23', timeZone: 'Asia/Jakarta' }));
+    const greeting = hour < 11 ? 'Selamat pagi' : hour < 15 ? 'Selamat siang' : hour < 18 ? 'Selamat sore' : 'Selamat malam';
     const max = Math.max(...daily.map((d) => d.sales), 1);
     const weekSales = daily.reduce((sum, d) => sum + d.sales, 0);
     const change = yesterday.sales > 0 ? Math.round(((today.sales - yesterday.sales) / yesterday.sales) * 100) : null;
@@ -59,7 +62,7 @@ export default function Dashboard({ today, yesterday, daily, topProducts, paymen
     });
 
     return (
-        <AdminLayout title="Dashboard" subtitle={dateLabel}>
+        <AdminLayout title={`${greeting}, ${auth?.user?.name ?? 'Admin'}`} tabTitle="Dashboard" subtitle={dateLabel}>
             <div className="space-y-4 lg:space-y-5">
                 <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
                     <div className="rounded-3xl bg-[#1B3B2B] p-5 text-white">

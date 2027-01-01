@@ -8,6 +8,7 @@ use App\Models\Category;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Str;
+use Illuminate\Validation\ValidationException;
 
 class CategoryController extends Controller
 {
@@ -35,6 +36,13 @@ class CategoryController extends Controller
 
     public function destroy(Category $category): RedirectResponse
     {
+        // products.category_id pakai cascadeOnDelete: tanpa cek ini produknya ikut hilang.
+        if ($category->products()->exists()) {
+            throw ValidationException::withMessages([
+                'category' => 'Kategori masih punya produk. Pindahkan produknya dulu.',
+            ]);
+        }
+
         $category->delete();
 
         return back()->with('success', 'Kategori berhasil dihapus.');
@@ -49,7 +57,7 @@ class CategoryController extends Controller
             'ids.*' => ['integer', 'exists:categories,id'],
         ]);
 
-        Category::whereIn('id', $validated['ids'])->delete();
+        Category::whereIn('id', $validated['ids'])->doesntHave('products')->delete();
 
         return back()->with('success', 'Kategori terpilih berhasil dihapus.');
     }

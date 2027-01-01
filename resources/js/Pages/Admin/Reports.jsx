@@ -19,7 +19,7 @@ export default function Reports({
     byOrderType,
     pettyCash,
 }) {
-    const { flash, errors } = usePage().props;
+    const { errors } = usePage().props;
     const [startDate, setStartDate] = useState(filters.start_date);
     const [endDate, setEndDate] = useState(filters.end_date);
 
@@ -46,12 +46,6 @@ export default function Reports({
     return (
         <AdminLayout title="Laporan" subtitle="Rekap penjualan (WIB), komisi ojol, dan kas kecil">
             <div className="space-y-6">
-                    {flash?.success && (
-                        <div className="rounded-2xl border border-[#1B3B2B]/20 bg-[#1B3B2B]/10 px-4 py-3 text-xs font-medium text-[#1B3B2B]">
-                            {flash.success}
-                        </div>
-                    )}
-
                     {/* Filter & Export */}
                     <form
                         onSubmit={applyFilter}
