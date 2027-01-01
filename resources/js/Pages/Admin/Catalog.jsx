@@ -32,7 +32,7 @@ export default function Catalog({ demoMode, categories, products, modifierGroups
 
             {tab === 'products' && <ProductsPanel products={products} categories={categories} modifierGroups={modifierGroups} demoMode={demoMode} />}
             {tab === 'categories' && <CategoriesPanel categories={categories} />}
-            {tab === 'modifiers' && <ModifiersPanel modifierGroups={modifierGroups} />}
+            {tab === 'modifiers' && <ModifiersPanel modifierGroups={modifierGroups} categories={categories} />}
             {tab === 'vouchers' && <VouchersPanel vouchers={vouchers} />}
             {tab === 'reviews' && <ReviewsPanel reviews={reviews} />}
         </AdminLayout>

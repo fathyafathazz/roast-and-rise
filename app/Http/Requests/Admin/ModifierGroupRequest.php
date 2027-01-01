@@ -21,6 +21,8 @@ class ModifierGroupRequest extends FormRequest
             'is_required' => ['sometimes', 'boolean'],
             'min_select' => ['required', 'integer', 'min:0', 'max:20'],
             'max_select' => ['required', 'integer', 'min:1', 'max:20', 'gte:min_select'],
+            'category_ids' => ['sometimes', 'array'],
+            'category_ids.*' => ['integer', 'exists:categories,id'],
         ];
     }
 }

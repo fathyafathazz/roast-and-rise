@@ -29,6 +29,12 @@ class GoogleAuthController extends Controller
             abort(403, 'Login Google hanya diperuntukkan bagi akun pelanggan.');
         }
 
+        if ($user && ! $user->is_active) {
+            return redirect()->route('login')->withErrors(['email' => 'Akun ini sudah dinonaktifkan.']);
+        }
+        if ($user && $user->role !== UserRole::User) {
+            return redirect()->route('login')->withErrors(['email' => 'Akun staf masuk dengan email dan kata sandi.']);
+        }
         if (! $user) {
             $user = User::create([
                 'name' => $googleUser->getName() ?: 'Pelanggan ROAST & RISE',

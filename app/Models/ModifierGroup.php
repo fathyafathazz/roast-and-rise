@@ -32,6 +32,12 @@ class ModifierGroup extends Model
         return $this->hasMany(Modifier::class);
     }
 
+    /** Kosong berarti grup berlaku untuk semua kategori. */
+    public function categories(): BelongsToMany
+    {
+        return $this->belongsToMany(Category::class, 'category_modifier_group');
+    }
+
     public function products(): BelongsToMany
     {
         return $this->belongsToMany(Product::class, 'product_modifier_group');

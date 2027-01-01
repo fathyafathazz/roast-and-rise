@@ -34,7 +34,7 @@ class LandingPageTest extends TestCase
             'name' => 'Promo Lama',
             'discount_type' => 'fixed',
             'discount_value' => 10000,
-            'expires_at' => now('Asia/Jakarta')->subHour(),
+            'expires_at' => now()->subHour(),
             'is_active' => true,
         ]);
 
@@ -66,8 +66,8 @@ class LandingPageTest extends TestCase
             'max_discount' => 20000,
             'usage_limit' => 10,
             'used_count' => 2,
-            'starts_at' => now('Asia/Jakarta')->subHour(),
-            'expires_at' => now('Asia/Jakarta')->addDay(),
+            'starts_at' => now()->subHour(),
+            'expires_at' => now()->addDay(),
             'is_active' => true,
         ]);
 

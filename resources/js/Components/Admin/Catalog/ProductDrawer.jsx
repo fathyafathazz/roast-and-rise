@@ -19,14 +19,21 @@ export default function ProductDrawer({ product, categories, modifierGroups, dem
     });
     const { data, setData, errors } = form;
 
+    const groups = modifierGroups.filter((g) => !g.categories?.length || g.categories.some((c) => c.id === data.category_id));
+
     const submit = () => {
+        // Buang grup yang tidak berlaku kalau kategorinya diganti.
+        form.transform((values) => ({
+            ...values,
+            modifier_group_ids: values.modifier_group_ids.filter((id) => groups.some((g) => g.id === id)),
+            ...(product && values.image_file ? { _method: 'put' } : {}),
+        }));
         const options = { preserveScroll: true, onSuccess: onClose };
 
         if (!product) {
             form.post('/admin/products', options);
         } else if (data.image_file) {
             // File tidak bisa dikirim lewat PUT multipart, jadi pakai POST + _method.
-            form.transform((values) => ({ ...values, _method: 'put' }));
             form.post(`/admin/products/${product.id}`, { ...options, forceFormData: true });
         } else {
             form.put(`/admin/products/${product.id}`, options);
@@ -52,8 +59,8 @@ export default function ProductDrawer({ product, categories, modifierGroups, dem
                     <input type="number" min="0" className={inputClass} value={data.price} onChange={(e) => setData('price', e.target.value)} required />
                 </Field>
             </div>
-            <Field label="Deskripsi" error={errors.description}>
-                <textarea rows="3" className={`${inputClass} py-2.5`} value={data.description} onChange={(e) => setData('description', e.target.value)} />
+            <Field label={data.is_featured ? 'Deskripsi (wajib)' : 'Deskripsi'} error={errors.description}>
+                <textarea rows="3" className={`${inputClass} py-2.5`} value={data.description} onChange={(e) => setData('description', e.target.value)} required={data.is_featured} />
             </Field>
 
             <PhotoUpload
@@ -68,9 +75,11 @@ export default function ProductDrawer({ product, categories, modifierGroups, dem
             <div className="divide-y divide-[#EAE3D9] rounded-2xl border border-[#EAE3D9] px-4">
                 <Toggle label="Aktif (tampil di menu)" checked={data.is_active} onChange={(v) => setData('is_active', v)} />
                 <Toggle label="Tersedia" checked={data.is_available} onChange={(v) => setData('is_available', v)} />
-                <Toggle label="Unggulan" checked={data.is_featured} onChange={(v) => setData('is_featured', v)} />
+                <Toggle label="Unggulan (tampil di landing page)" checked={data.is_featured} onChange={(v) => setData('is_featured', v)} />
                 <Toggle label="Lacak stok" checked={data.track_stock} onChange={(v) => setData('track_stock', v)} />
             </div>
+
+            {errors.is_featured && <p role="alert" className="text-xs font-medium text-red-700">{errors.is_featured}</p>}
 
             {data.track_stock && (
                 <Field label="Jumlah stok" error={errors.stock}>
@@ -78,11 +87,11 @@ export default function ProductDrawer({ product, categories, modifierGroups, dem
                 </Field>
             )}
 
-            {modifierGroups.length > 0 && (
+            {groups.length > 0 && (
                 <fieldset>
                     <legend className="text-sm font-semibold">Grup modifier</legend>
                     <div className="mt-2 flex flex-wrap gap-2">
-                        {modifierGroups.map((g) => {
+                        {groups.map((g) => {
                             const on = data.modifier_group_ids.includes(g.id);
                             return (
                                 <button key={g.id} type="button" aria-pressed={on} onClick={() => toggleGroup(g.id)}

@@ -3,12 +3,13 @@ import { router, useForm } from '@inertiajs/react';
 import { Pencil, Plus, Trash2 } from 'lucide-react';
 import { ConfirmDialog, Drawer, Field, Toggle, ghostButton, iconButton, inputClass, primaryButton, rupiah } from '../ui';
 
-function GroupDrawer({ group, onClose }) {
+function GroupDrawer({ group, categories, onClose }) {
     const form = useForm({
         name: group?.name ?? '',
         is_required: group?.is_required ?? false,
         min_select: group?.min_select ?? 0,
         max_select: group?.max_select ?? 1,
+        category_ids: group?.categories?.map((c) => c.id) ?? [],
     });
     const { data, setData, errors } = form;
     const options = { preserveScroll: true, onSuccess: onClose };
@@ -19,6 +20,22 @@ function GroupDrawer({ group, onClose }) {
             <Field label="Nama grup" hint="Misal: Pilihan Susu, Level Gula" error={errors.name}>
                 <input className={inputClass} value={data.name} onChange={(e) => setData('name', e.target.value)} required />
             </Field>
+            <fieldset>
+                <legend className="text-sm font-semibold">Berlaku untuk kategori</legend>
+                <div className="mt-2 flex flex-wrap gap-2">
+                    {categories.map((c) => {
+                        const on = data.category_ids.includes(c.id);
+                        return (
+                            <button key={c.id} type="button" aria-pressed={on}
+                                onClick={() => setData('category_ids', on ? data.category_ids.filter((x) => x !== c.id) : [...data.category_ids, c.id])}
+                                className={`min-h-11 rounded-full border px-4 text-sm font-medium ${on ? 'border-[#1B3B2B] bg-[#1B3B2B] text-white' : 'border-[#EAE3D9] bg-[#FAF7F2]'}`}>
+                                {c.name}
+                            </button>
+                        );
+                    })}
+                </div>
+                <p className="mt-1.5 text-xs text-[#2B1D16]/60">Kalau tidak ada yang dipilih, berlaku untuk semua kategori.</p>
+            </fieldset>
             <Toggle label="Wajib dipilih pembeli" checked={data.is_required} onChange={(v) => setData('is_required', v)} />
             <div className="grid grid-cols-2 gap-3">
                 <Field label="Minimal pilihan" error={errors.min_select}>
@@ -56,7 +73,7 @@ function OptionDrawer({ groupId, option, onClose }) {
     );
 }
 
-export default function ModifiersPanel({ modifierGroups }) {
+export default function ModifiersPanel({ modifierGroups, categories }) {
     const [groupForm, setGroupForm] = useState(undefined);
     const [optionForm, setOptionForm] = useState(null);
     const [removing, setRemoving] = useState(null);
@@ -75,7 +92,7 @@ export default function ModifiersPanel({ modifierGroups }) {
                         <div className="flex items-center gap-1">
                             <div className="flex-1">
                                 <h2 className="font-serif text-lg font-semibold">{g.name}</h2>
-                                <p className="text-xs text-[#2B1D16]/60">{g.is_required ? 'Wajib' : 'Opsional'} · maksimal {g.max_select}</p>
+                                <p className="text-xs text-[#2B1D16]/60">{g.is_required ? 'Wajib' : 'Opsional'} · maksimal {g.max_select} · {g.categories?.length ? g.categories.map((c) => c.name).join(', ') : 'Semua kategori'}</p>
                             </div>
                             <button type="button" className={iconButton} onClick={() => setGroupForm(g)} aria-label={`Ubah grup ${g.name}`}>
                                 <Pencil className="h-4 w-4" aria-hidden="true" />
@@ -110,7 +127,7 @@ export default function ModifiersPanel({ modifierGroups }) {
                 ))}
             </div>
 
-            {groupForm !== undefined && <GroupDrawer group={groupForm} onClose={() => setGroupForm(undefined)} />}
+            {groupForm !== undefined && <GroupDrawer group={groupForm} categories={categories} onClose={() => setGroupForm(undefined)} />}
             {optionForm && <OptionDrawer {...optionForm} onClose={() => setOptionForm(null)} />}
             {removing && (
                 <ConfirmDialog title="Hapus?" message={removing.message} onCancel={() => setRemoving(null)}

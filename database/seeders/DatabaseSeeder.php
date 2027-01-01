@@ -260,6 +260,10 @@ class DatabaseSeeder extends Seeder
             }
         }
 
+        $milkGroup->categories()->syncWithoutDetaching(
+            $milkGroup->products()->pluck('category_id')->unique()->all()
+        );
+
         Voucher::updateOrCreate(
             ['code' => 'MORNING10'],
             [

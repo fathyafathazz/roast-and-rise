@@ -50,6 +50,7 @@ class HandleInertiaRequests extends Middleware
             'taxPercent' => (int) config('roast.tax_percent', 10),
             'flash' => [
                 'success' => $request->session()->get('success'),
+                'receipt_id' => $request->session()->get('receipt_id'),
             ],
         ];
     }

@@ -28,7 +28,7 @@ class CatalogController extends Controller
                 ->orderBy('name')
                 ->get(),
             'modifierGroups' => ModifierGroup::query()
-                ->with(['modifiers' => fn ($query) => $query->orderBy('name')])
+                ->with(['categories:id,name', 'modifiers' => fn ($query) => $query->orderBy('name')])
                 ->orderBy('name')
                 ->get(),
             'vouchers' => Voucher::query()

@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests\Admin;
 
+use Carbon\Carbon;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
@@ -16,6 +17,17 @@ class VoucherRequest extends FormRequest
     {
         if ($this->filled('code')) {
             $this->merge(['code' => strtoupper(trim((string) $this->input('code')))]);
+        }
+
+        // Tanggal dari form dibaca sebagai hari penuh WIB, lalu disimpan dalam UTC.
+        foreach (['starts_at' => 'startOfDay', 'expires_at' => 'endOfDay'] as $field => $edge) {
+            $value = (string) $this->input($field);
+
+            if (preg_match('/^\d{4}-\d{2}-\d{2}$/', $value) === 1) {
+                $this->merge([$field => Carbon::parse($value, 'Asia/Jakarta')->{$edge}()
+                    ->setTimezone(config('app.timezone'))
+                    ->toDateTimeString()]);
+            }
         }
     }
 

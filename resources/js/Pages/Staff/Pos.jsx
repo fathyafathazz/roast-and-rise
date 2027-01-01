@@ -1,14 +1,14 @@
-import { BrandLogo } from "../../Components/BrandLogo";
-import { LogoutDialog } from "../../Components/LogoutDialog";
-import { useEffect, useRef, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Head, Link, router, usePage } from "@inertiajs/react";
 import {
     Check,
     CheckCircle2,
     Coffee,
+    LayoutDashboard,
     LogOut,
     Minus,
     Plus,
+    Printer,
     Search,
     ShoppingBag,
     Trash2,
@@ -16,6 +16,9 @@ import {
 } from "lucide-react";
 import { PriceBreakdown, useQuote } from "../../Components/PriceBreakdown";
 import { CustomizeSheet } from "../../Components/Customer/CustomizeSheet";
+import { ConfirmDialog } from "../../Components/Admin/ui";
+import { BrandLogo } from "../../Components/BrandLogo";
+import { LogoutDialog } from "../../Components/LogoutDialog";
 
 const rupiah = (amount) =>
     new Intl.NumberFormat("id-ID", {
@@ -140,18 +143,15 @@ function QueueCard({ order, isNew, onSeen }) {
         }
     };
 
+    const [confirmCancel, setConfirmCancel] = useState(false);
+
     const cancel = () => {
-        if (
-            window.confirm(
-                `Batalkan pesanan ${order.customer_name}? Stok akan dikembalikan.`,
-            )
-        ) {
-            router.patch(
-                `/staff/orders/${order.id}/status`,
-                { order_status: "cancelled" },
-                { preserveScroll: true },
-            );
-        }
+        setConfirmCancel(false);
+        router.patch(
+            `/staff/orders/${order.id}/status`,
+            { order_status: "cancelled" },
+            { preserveScroll: true },
+        );
     };
 
     let action;
@@ -260,23 +260,42 @@ function QueueCard({ order, isNew, onSeen }) {
                 >
                     {action.label}
                 </button>
+                <a
+                    href={`/pos/orders/${order.id}/receipt`}
+                    target="_blank"
+                    rel="noreferrer"
+                    aria-label={`Struk ${order.customer_name}`}
+                    title="Struk"
+                    className={`inline-flex h-11 w-11 items-center justify-center rounded-full border border-[#EAE3D9] ${focusRing}`}
+                >
+                    <Printer className="h-4 w-4" />
+                </a>
                 <button
                     type="button"
-                    onClick={cancel}
+                    onClick={() => setConfirmCancel(true)}
                     aria-label={`Batalkan pesanan ${order.customer_name}`}
                     className={`inline-flex h-11 w-11 items-center justify-center rounded-full border border-[#EAE3D9] text-[#8F3F22] ${focusRing}`}
                 >
                     <X className="h-4 w-4" />
                 </button>
             </div>
+            {confirmCancel && (
+                <ConfirmDialog
+                    title="Batalkan pesanan?"
+                    message={`Pesanan ${order.customer_name} (${queueLabel(order.queue_number)}) dibatalkan dan stok dikembalikan.`}
+                    confirmLabel="Ya, batalkan"
+                    onCancel={() => setConfirmCancel(false)}
+                    onConfirm={cancel}
+                />
+            )}
         </article>
     );
 }
 
 export default function Pos({ todayWib, categories, products, queueOrders }) {
     const { auth, flash, errors } = usePage().props;
-    const logoutRef = useRef(null);
     const [tab, setTab] = useState("pos");
+    const logoutRef = useRef(null);
     const [category, setCategory] = useState("all");
     const [search, setSearch] = useState("");
     const [customizing, setCustomizing] = useState(null);
@@ -509,20 +528,13 @@ export default function Pos({ todayWib, categories, products, queueOrders }) {
 
                     <div className="flex items-center gap-2 text-xs font-semibold">
                         {auth?.user?.role === "admin" && (
-                            <>
-                                <Link
-                                    href="/admin"
-                                    className="rounded-full border border-[#EAE3D9] px-3 py-2.5"
-                                >
-                                    Katalog
-                                </Link>
-                                <Link
-                                    href="/admin/reports"
-                                    className="rounded-full border border-[#EAE3D9] px-3 py-2.5"
-                                >
-                                    Laporan
-                                </Link>
-                            </>
+                            <Link
+                                href="/admin"
+                                className="inline-flex items-center gap-1.5 rounded-full border border-[#EAE3D9] px-4 py-2.5"
+                            >
+                                <LayoutDashboard className="h-4 w-4" />
+                                Dashboard
+                            </Link>
                         )}
                         <button
                             type="button"
@@ -542,6 +554,16 @@ export default function Pos({ todayWib, categories, products, queueOrders }) {
                     >
                         <CheckCircle2 className="h-5 w-5 text-[#FFD98A]" />
                         <span className="flex-1">{success}</span>
+                        {flash?.receipt_id && (
+                            <a
+                                href={`/pos/orders/${flash.receipt_id}/receipt`}
+                                target="_blank"
+                                rel="noreferrer"
+                                className="rounded-full bg-white px-4 py-2 text-xs text-[#1B3B2B]"
+                            >
+                                Cetak struk
+                            </a>
+                        )}
                         <button
                             type="button"
                             onClick={() => setSuccess("")}
@@ -1068,10 +1090,21 @@ export default function Pos({ todayWib, categories, products, queueOrders }) {
                                                 {queueLabel(o.queue_number)} ·{" "}
                                                 {o.customer_name}
                                             </span>
-                                            <span className="text-xs text-[#2B1D16]/60">
+                                            <span className="flex items-center gap-3 text-xs text-[#2B1D16]/60">
                                                 {o.order_status === "cancelled"
                                                     ? "Batal"
                                                     : "Selesai"}
+                                                {o.order_status !==
+                                                    "cancelled" && (
+                                                    <a
+                                                        href={`/pos/orders/${o.id}/receipt`}
+                                                        target="_blank"
+                                                        rel="noreferrer"
+                                                        className="font-semibold text-[#1B3B2B] underline"
+                                                    >
+                                                        Struk
+                                                    </a>
+                                                )}
                                             </span>
                                         </li>
                                     ))}
@@ -1080,8 +1113,16 @@ export default function Pos({ todayWib, categories, products, queueOrders }) {
                         )}
                     </main>
                 )}
-                <LogoutDialog ref={logoutRef} />
             </div>
+
+            <LogoutDialog
+                ref={logoutRef}
+                message={
+                    cart.length > 0
+                        ? "Pesanan yang belum dibayar di keranjang akan hilang."
+                        : "Kamu perlu masuk lagi untuk membuka kasir."
+                }
+            />
 
             <CustomizeSheet
                 product={customizing}

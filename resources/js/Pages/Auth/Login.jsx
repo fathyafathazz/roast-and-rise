@@ -1,113 +1,65 @@
-import { Head, router, useForm } from '@inertiajs/react';
+import { GoogleButton } from '../../Components/GoogleButton';
+import { Head, Link, router, useForm, usePage } from '@inertiajs/react';
+import { AuthCard, authButton, authInput } from '../../Components/AuthCard';
+
+const secondaryButton =
+    'flex min-h-11 items-center justify-center rounded-full border border-[#EAE3D9] bg-white px-3 text-sm font-semibold hover:bg-[#EFE6D8]';
 
 export default function Login({ demoMode }) {
-    const { data, setData, post, processing, errors } = useForm({
-        email: '',
-        password: '',
-        remember: false,
-    });
-
-    const submit = (e) => {
-        e.preventDefault();
-        post('/login');
-    };
-
-    const handleDemoLogin = (role) => {
-        router.post('/auth/demo', { role });
-    };
+    const { flash } = usePage().props;
+    const { data, setData, post, processing, errors } = useForm({ email: '', password: '', remember: false });
 
     return (
         <>
             <Head title="Masuk" />
-            <div className="flex min-h-screen items-center justify-center bg-[#FAF7F2] px-4 py-12 text-[#2B1D16]">
-                <div className="w-full max-w-md rounded-3xl border border-[#EAE3D9] bg-white p-8">
-                    <p className="font-serif text-2xl font-bold tracking-tight">
-                        ROAST <span className="text-[#C47344]">&amp;</span> RISE
-                    </p>
-                    <p className="mt-1 text-sm text-[#2B1D16]/70">
-                        Masuk ke akun pelanggan atau staf kedai.
-                    </p>
+            <AuthCard title="Selamat datang" image="/images/assets/login.webp">
+                <p className="mt-1 text-sm text-[#2B1D16]/70">Masuk ke akun pelanggan atau staf kedai.</p>
+                {flash?.success && (
+                    <p role="status" className="mt-4 rounded-2xl bg-[#E3EADB] px-4 py-3 text-sm text-[#1B3B2B]">{flash.success}</p>
+                )}
+                <form
+                    onSubmit={(e) => {
+                        e.preventDefault();
+                        post('/login');
+                    }}
+                    className="mt-5 space-y-4"
+                >
+                    <label className="block text-sm font-semibold">
+                        Email
+                        <input type="email" autoComplete="email" className={authInput} value={data.email} onChange={(e) => setData('email', e.target.value)} required />
+                        {errors.email && <span role="alert" className="mt-1 block text-xs text-red-700">{errors.email}</span>}
+                    </label>
+                    <label className="block text-sm font-semibold">
+                        Kata sandi
+                        <input type="password" autoComplete="current-password" className={authInput} value={data.password} onChange={(e) => setData('password', e.target.value)} required />
+                    </label>
+                    <Link href="/forgot-password" className="block text-right text-sm font-semibold text-[#8F3F22] underline">
+                        Lupa kata sandi?
+                    </Link>
+                    <button type="submit" disabled={processing} className={authButton}>
+                        {processing ? 'Memproses…' : 'Masuk'}
+                    </button>
+                </form>
 
-                    <form onSubmit={submit} className="mt-6 space-y-4">
-                        <div>
-                            <label className="block text-xs font-semibold uppercase tracking-wider text-[#2B1D16]/70">
-                                Email
-                            </label>
-                            <input
-                                type="email"
-                                value={data.email}
-                                onChange={(e) => setData('email', e.target.value)}
-                                className="mt-1.5 w-full rounded-xl border border-[#EAE3D9] bg-[#FAF7F2] px-3.5 py-2.5 text-sm focus:border-[#1B3B2B] focus:outline-none"
-                                required
-                            />
-                            {errors.email && (
-                                <p className="mt-1 text-xs text-red-700">{errors.email}</p>
-                            )}
-                        </div>
-
-                        <div>
-                            <label className="block text-xs font-semibold uppercase tracking-wider text-[#2B1D16]/70">
-                                Kata Sandi
-                            </label>
-                            <input
-                                type="password"
-                                value={data.password}
-                                onChange={(e) => setData('password', e.target.value)}
-                                className="mt-1.5 w-full rounded-xl border border-[#EAE3D9] bg-[#FAF7F2] px-3.5 py-2.5 text-sm focus:border-[#1B3B2B] focus:outline-none"
-                                required
-                            />
-                        </div>
-
-                        <button
-                            type="submit"
-                            disabled={processing}
-                            className="w-full rounded-full bg-[#1B3B2B] px-5 py-3 text-sm font-semibold text-white transition-colors hover:bg-[#2B1D16] disabled:opacity-60"
-                        >
-                            Masuk
-                        </button>
-                    </form>
-
-                    <div className="mt-5 border-t border-[#EAE3D9] pt-5">
-                        <a
-                            href="/auth/google/redirect"
-                            className="flex w-full items-center justify-center rounded-full border border-[#EAE3D9] bg-[#FAF7F2] px-5 py-2.5 text-sm font-semibold text-[#2B1D16] transition-colors hover:bg-[#EFE6D8]"
-                        >
-                            Masuk dengan Google (Pelanggan)
-                        </a>
-                    </div>
-
-                    {demoMode && (
-                        <div className="mt-5 rounded-2xl border border-[#EAE3D9] bg-[#EFE6D8]/60 p-4">
-                            <p className="text-xs font-semibold uppercase tracking-wider text-[#C47344]">
-                                Quick Demo Login
-                            </p>
-                            <div className="mt-3 grid grid-cols-3 gap-2">
-                                <button
-                                    type="button"
-                                    onClick={() => handleDemoLogin('user')}
-                                    className="rounded-xl border border-[#EAE3D9] bg-white px-2 py-2 text-xs font-semibold hover:bg-[#FAF7F2]"
-                                >
-                                    Pelanggan
-                                </button>
-                                <button
-                                    type="button"
-                                    onClick={() => handleDemoLogin('kasir')}
-                                    className="rounded-xl border border-[#EAE3D9] bg-white px-2 py-2 text-xs font-semibold hover:bg-[#FAF7F2]"
-                                >
-                                    Kasir
-                                </button>
-                                <button
-                                    type="button"
-                                    onClick={() => handleDemoLogin('admin')}
-                                    className="rounded-xl border border-[#EAE3D9] bg-white px-2 py-2 text-xs font-semibold hover:bg-[#FAF7F2]"
-                                >
-                                    Admin
-                                </button>
-                            </div>
-                        </div>
-                    )}
+                <div className="my-5 flex items-center gap-3 text-xs text-[#2B1D16]/50">
+                    <span className="h-px flex-1 bg-[#EAE3D9]" /> atau <span className="h-px flex-1 bg-[#EAE3D9]" />
                 </div>
-            </div>
+                <GoogleButton label="Masuk dengan Google" />
+                <p className="mt-5 text-center text-sm">
+                    Belum punya akun? <Link href="/register" className="font-semibold underline">Daftar</Link>
+                </p>
+
+                {demoMode && (
+                    <div className="mt-5 grid grid-cols-3 gap-2">
+                        <p className="col-span-3 text-center text-xs text-[#2B1D16]/60">Coba demo sebagai</p>
+                        {[['user', 'Pelanggan'], ['kasir', 'Kasir'], ['admin', 'Admin']].map(([role, label]) => (
+                            <button key={role} type="button" onClick={() => router.post('/auth/demo', { role })} className={secondaryButton}>
+                                {label}
+                            </button>
+                        ))}
+                    </div>
+                )}
+            </AuthCard>
         </>
     );
 }

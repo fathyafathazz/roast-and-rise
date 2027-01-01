@@ -11,6 +11,9 @@ class Product extends Model
 {
     use HasFactory;
 
+    /** Landing page hanya menampilkan sebanyak ini. */
+    public const MAX_FEATURED = 4;
+
     protected $fillable = [
         'category_id',
         'name',

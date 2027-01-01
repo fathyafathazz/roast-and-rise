@@ -242,6 +242,8 @@ class PosController extends Controller
 
         $num = str_pad((string) $order->queue_number, 3, '0', STR_PAD_LEFT);
 
-        return back()->with('success', "Order {$order->order_number} berhasil dibuat (Antrean #{$num}).");
+        return back()
+            ->with('success', "Order {$order->order_number} berhasil dibuat (Antrean #{$num}).")
+            ->with('receipt_id', $order->id);
     }
 }

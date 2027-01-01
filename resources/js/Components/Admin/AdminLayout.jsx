@@ -1,11 +1,14 @@
-import { Head, Link, router, usePage } from '@inertiajs/react';
-import { BarChart3, Coffee, ExternalLink, LayoutDashboard, LogOut, MessageSquare, MonitorSmartphone, Ticket } from 'lucide-react';
+import { useRef } from 'react';
+import { Head, Link, usePage } from '@inertiajs/react';
+import { LogoutDialog } from '../LogoutDialog';
+import { BarChart3, Coffee, ExternalLink, LayoutDashboard, LogOut, MessageSquare, MonitorSmartphone, Ticket, Users } from 'lucide-react';
 
 const MENU = [
     { label: 'Dashboard', href: '/admin', icon: LayoutDashboard, active: (path) => path === '/admin' },
     { label: 'Produk', href: '/admin/catalog', icon: Coffee, active: (path, tab) => path === '/admin/catalog' && !['vouchers', 'reviews'].includes(tab) },
     { label: 'Voucher', href: '/admin/catalog?tab=vouchers', icon: Ticket, active: (path, tab) => tab === 'vouchers' },
     { label: 'Ulasan', href: '/admin/catalog?tab=reviews', icon: MessageSquare, active: (path, tab) => tab === 'reviews' },
+    { label: 'Tim', href: '/admin/team', icon: Users, active: (path) => path === '/admin/team' },
     { label: 'Laporan', href: '/admin/reports', icon: BarChart3, active: (path) => path === '/admin/reports' },
 ];
 
@@ -39,18 +42,19 @@ function RailItem({ icon: Icon, label, active = false, as: Tag = Link, ...props 
     );
 }
 
-function UtilityItems() {
+function UtilityItems({ onLogout }) {
     return (
         <>
             <RailItem icon={MonitorSmartphone} label="Kasir" href="/pos" />
             <RailItem icon={ExternalLink} label="Website" as="a" href="/" />
-            <RailItem icon={LogOut} label="Keluar" as="button" type="button" onClick={() => router.post('/logout')} />
+            <RailItem icon={LogOut} label="Keluar" as="button" type="button" onClick={onLogout} />
         </>
     );
 }
 
 export default function AdminLayout({ title, tabTitle = title, subtitle, actions, children }) {
     const { url, props } = usePage();
+    const logoutRef = useRef(null);
     const [path, query = ''] = url.split('?');
     const tab = new URLSearchParams(query).get('tab');
     const items = MENU.map((item) => (
@@ -65,7 +69,7 @@ export default function AdminLayout({ title, tabTitle = title, subtitle, actions
                 <Logo />
                 <nav aria-label="Menu admin" className="mt-5 flex flex-col items-center gap-1.5">{items}</nav>
                 <div className="mt-auto flex flex-col items-center gap-1.5">
-                    <UtilityItems />
+                    <UtilityItems onLogout={() => logoutRef.current.showModal()} />
                 </div>
             </aside>
 
@@ -83,7 +87,7 @@ export default function AdminLayout({ title, tabTitle = title, subtitle, actions
                     </div>
                     {actions}
                     <div className="flex w-full justify-end gap-1 md:hidden">
-                        <UtilityItems />
+                        <UtilityItems onLogout={() => logoutRef.current.showModal()} />
                     </div>
                 </header>
                 <main className="mx-auto max-w-6xl px-4 py-5 sm:px-6 lg:px-8">
@@ -95,6 +99,8 @@ export default function AdminLayout({ title, tabTitle = title, subtitle, actions
                     {children}
                 </main>
             </div>
+
+            <LogoutDialog ref={logoutRef} message="Kamu perlu masuk lagi untuk membuka halaman admin." />
 
             <nav aria-label="Menu admin" className="fixed inset-x-0 bottom-0 z-40 flex justify-around border-t border-[#EAE3D9] bg-white px-2 py-2 md:hidden">
                 {items}

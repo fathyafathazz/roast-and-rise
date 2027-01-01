@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Enums\UserRole;
+use App\Notifications\ResetPasswordNotification;
 use App\Support\PhoneNormalizer;
 use Database\Factories\UserFactory;
 use Illuminate\Database\Eloquent\Casts\Attribute;
@@ -28,6 +29,14 @@ class User extends Authenticatable
         'google_id',
         'avatar',
         'points_balance',
+        'is_active',
+    ];
+
+    /**
+     * @var array<string, mixed>
+     */
+    protected $attributes = [
+        'is_active' => true,
     ];
 
     /**
@@ -48,6 +57,7 @@ class User extends Authenticatable
             'password' => 'hashed',
             'role' => UserRole::class,
             'points_balance' => 'integer',
+            'is_active' => 'boolean',
         ];
     }
 
@@ -86,6 +96,16 @@ class User extends Authenticatable
     public function orders(): HasMany
     {
         return $this->hasMany(Order::class);
+    }
+
+    public function handledOrders(): HasMany
+    {
+        return $this->hasMany(Order::class, 'cashier_id');
+    }
+
+    public function sendPasswordResetNotification($token): void
+    {
+        $this->notify(new ResetPasswordNotification($token));
     }
 
     public function pointLedgers(): HasMany
