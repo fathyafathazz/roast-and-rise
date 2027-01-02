@@ -1,4 +1,4 @@
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { Head, Link, router, useForm, usePage } from '@inertiajs/react';
 import { PriceBreakdown } from '../../Components/PriceBreakdown';
 import { NotificationBell } from '../../Components/NotificationBell';
@@ -14,7 +14,9 @@ function formatRupiah(amount) {
     }).format(amount);
 }
 
-const TYPE_LABELS = { dine_in: 'Makan di Sini', takeaway: 'Bawa Pulang', delivery: 'Antar Mandiri' };
+const TYPE_LABELS = { dine_in: 'Makan di Sini', takeaway: 'Bawa Pulang', delivery: 'Dijemput Kurir' };
+
+const DELIVERY_ACTIONS = { preparing: 'Diracik', out_for_delivery: 'Siap dijemput', completed: 'Sudah dibawa kurir', cancelled: 'Batalkan' };
 
 const METHOD_LABELS = { cash: 'Tunai', qris_manual: 'QRIS', transfer_manual: 'Transfer Bank' };
 
@@ -45,7 +47,8 @@ const formatShort = (value, orderedAt) => {
     return sameDay ? new Date(value).toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' }) : formatTime(value);
 };
 
-export default function OrderDetail({ order, paymentDriver, demoMode }) {
+export default function OrderDetail({ order, paymentDriver, demoMode, storeAddress }) {
+    const [copied, setCopied] = useState(false);
     const { auth, flash } = usePage().props;
     const isStaff = auth?.user?.role === 'admin' || auth?.user?.role === 'kasir';
 
@@ -166,7 +169,7 @@ export default function OrderDetail({ order, paymentDriver, demoMode }) {
                                                     <Icon className="h-4 w-4" aria-hidden="true" />
                                                 </span>
                                                 <span className={reached ? '' : 'text-[#EFE6D8]/70'}>
-                                                    {delivery && step.value === 'ready' ? 'Diantar' : step.label}
+                                                    {step.label}
                                                 </span>
                                                 <span className="min-h-4 px-1 text-xs leading-4 font-normal text-[#EFE6D8]/80 tabular-nums">
                                                     {reached && formatShort(stepTimes[i], order.created_at)}
@@ -191,6 +194,25 @@ export default function OrderDetail({ order, paymentDriver, demoMode }) {
                                 </div>
                             </dl>
                         </div>
+
+                        {delivery && order.order_status === 'ready' && (
+                            <div className="rounded-3xl border border-[#C47344]/40 bg-white p-4 text-sm">
+                                <h2 className="font-serif text-base font-semibold">Pesan kurirmu sekarang</h2>
+                                <p className="mt-1 text-[#2B1D16]/70">Berikan alamat dan nomor pesanan ini ke kurir.</p>
+                                <p className="mt-3 font-semibold">ROAST &amp; RISE</p>
+                                <p>{storeAddress}</p>
+                                <div className="mt-3 flex items-center justify-between gap-3 rounded-2xl bg-[#FAF7F2] px-3 py-2">
+                                    <span className="font-mono font-semibold break-all">{order.order_number}</span>
+                                    <button
+                                        type="button"
+                                        onClick={() => navigator.clipboard?.writeText(order.order_number).then(() => setCopied(true))}
+                                        className="min-h-11 shrink-0 rounded-full bg-[#1B3B2B] px-4 text-sm font-semibold text-white"
+                                    >
+                                        <span aria-live="polite">{copied ? 'Tersalin' : 'Salin'}</span>
+                                    </button>
+                                </div>
+                            </div>
+                        )}
 
                         {order.payment_status !== 'paid' && order.payment_status !== 'cancelled' && (
                             <div className="space-y-3 rounded-3xl border border-[#EAE3D9] bg-white p-4">
@@ -301,7 +323,7 @@ export default function OrderDetail({ order, paymentDriver, demoMode }) {
                                         </button>
                                     )}
                                     {order.order_type === 'delivery' &&
-                                        ['preparing', 'out_for_delivery', 'completed', 'cancelled'].map((status) => (
+                                        Object.entries(DELIVERY_ACTIONS).map(([status, label]) => (
                                             <button
                                                 key={status}
                                                 type="button"
@@ -312,7 +334,7 @@ export default function OrderDetail({ order, paymentDriver, demoMode }) {
                                                 }
                                                 className="rounded-full border border-[#EAE3D9] bg-white px-3 py-1.5 text-sm font-semibold"
                                             >
-                                                {status}
+                                                {label}
                                             </button>
                                         ))}
                                 </div>

@@ -34,7 +34,7 @@ const queueLabel = (num) =>
 const ORDER_TYPES = [
     { value: "dine_in", label: "Dine In" },
     { value: "takeaway", label: "Takeaway" },
-    { value: "delivery", label: "Delivery" },
+    { value: "delivery", label: "Dijemput Kurir" },
 ];
 
 const PAYMENTS = [
@@ -168,13 +168,13 @@ function QueueCard({ order, isNew, onSeen }) {
         };
     } else if (order.order_status === "ready") {
         action = {
-            label: delivery ? "Sudah diterima" : "Sudah diambil",
+            label: delivery ? "Sudah dibawa kurir" : "Sudah diambil",
             tone: "bg-[#2B1D16]",
             run: () => setStatus("completed", "completed"),
         };
     } else {
         action = {
-            label: delivery ? "Kirim pesanan" : "Tandai siap",
+            label: delivery ? "Siap dijemput" : "Tandai siap",
             tone: "bg-[#1B3B2B]",
             run: () => setStatus("ready", "out_for_delivery"),
         };

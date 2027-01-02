@@ -3,7 +3,7 @@ import { Printer } from 'lucide-react';
 
 const rupiah = (amount) => new Intl.NumberFormat('id-ID').format(amount ?? 0);
 
-const TYPE = { dine_in: 'Dine In', takeaway: 'Takeaway', delivery: 'Delivery' };
+const TYPE = { dine_in: 'Dine In', takeaway: 'Takeaway', delivery: 'Dijemput Kurir' };
 const METHOD = { cash: 'Tunai', qris_manual: 'QRIS', transfer_manual: 'Transfer' };
 
 function Line({ label, value, bold = false }) {
@@ -17,7 +17,7 @@ function Line({ label, value, bold = false }) {
 
 const Rule = () => <div className="my-2 border-t border-dashed border-black/50" />;
 
-export default function Receipt({ order, cashierName }) {
+export default function Receipt({ order, cashierName, storeAddress }) {
     const paid = order.payment_status === 'paid';
     const time = new Date(order.paid_at ?? order.created_at).toLocaleString('id-ID', {
         timeZone: 'Asia/Jakarta',
@@ -37,7 +37,7 @@ export default function Receipt({ order, cashierName }) {
                         <img src="/images/assets/web_icon.png" alt="" className="mx-auto mb-1 h-12 w-12 object-contain" />
                         <p className="text-base font-bold">ROAST &amp; RISE</p>
                         <p>Coffee · Bakery · Daily Ritual</p>
-                        <p>Jl. Kemang Timur No. 42, Jakarta Selatan</p>
+                        <p>{storeAddress}</p>
                     </div>
                     <Rule />
                     <Line label="No." value={order.order_number} />

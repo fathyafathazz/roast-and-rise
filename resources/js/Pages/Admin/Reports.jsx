@@ -5,7 +5,7 @@ import AdminLayout from '../../Components/Admin/AdminLayout';
 import { DatePicker, Drawer, Field, formatDate, ghostButton, inputClass, primaryButton, rupiah, todayWib } from '../../Components/Admin/ui';
 
 const METHOD = { cash: 'Tunai', qris_manual: 'QRIS', transfer_manual: 'Transfer', doku: 'DOKU' };
-const TYPE = { takeaway: 'Bawa pulang', dine_in: 'Makan di tempat', delivery: 'Antar', ojol: 'Ojek online' };
+const TYPE = { takeaway: 'Bawa pulang', dine_in: 'Makan di tempat', delivery: 'Dijemput Kurir', ojol: 'Ojek online' };
 
 const daysAgo = (n) => {
     const date = new Date(`${todayWib()}T00:00:00Z`);

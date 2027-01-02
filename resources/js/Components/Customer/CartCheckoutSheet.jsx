@@ -171,7 +171,7 @@ export function CartCheckoutSheet({
                                 {[
                                     { value: 'takeaway', label: 'Bawa Pulang' },
                                     { value: 'dine_in', label: 'Makan di Sini' },
-                                    { value: 'delivery', label: 'Antar Mandiri' },
+                                    { value: 'delivery', label: 'Dijemput Kurir' },
                                 ].map((opt) => (
                                     <button
                                         key={opt.value}
@@ -187,6 +187,12 @@ export function CartCheckoutSheet({
                                     </button>
                                 ))}
                             </div>
+
+                            {orderType === 'delivery' && (
+                                <p role="status" className="rounded-xl bg-[#F1E4CF] px-3 py-2 text-xs">
+                                    Pesan kurirmu setelah status Siap. Ongkir dibayar langsung ke aplikasi kurir.
+                                </p>
+                            )}
 
                             <div>
                                 <label className="text-xs font-semibold text-[#2B1D16]/75">

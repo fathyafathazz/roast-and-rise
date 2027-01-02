@@ -90,7 +90,7 @@ class LandingController extends Controller
                 'name' => 'ROAST & RISE',
                 'tagline' => 'Coffee · Bakery · Daily Ritual',
                 'hours' => '07:00 — 21:00 WIB',
-                'location' => 'Jl. Kemang Timur No. 42, Jakarta Selatan',
+                'location' => config('roast.address'),
                 'roastNote' => 'Dipanggang segar setiap Selasa & Jumat dalam batch kecil.',
             ],
             'showcaseItems' => $this->showcaseItems(),

@@ -62,6 +62,7 @@ class OrderController extends Controller
             'order' => $order,
             'paymentDriver' => config('roast.payment_driver', 'manual'),
             'demoMode' => config('roast.demo_mode', false),
+            'storeAddress' => config('roast.address'),
         ]);
     }
 

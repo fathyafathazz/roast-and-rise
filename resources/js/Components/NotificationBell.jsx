@@ -9,7 +9,7 @@ const signature = (o) => [o.order_status, o.payment_status, o.delivery_status].j
 function message(o) {
     if (o.order_status === 'cancelled') return 'Pesanan dibatalkan';
     if (o.order_status === 'completed') return 'Pesanan selesai';
-    if (o.delivery_status === 'out_for_delivery') return 'Pesanan sedang diantar kurir';
+    if (o.delivery_status === 'out_for_delivery') return 'Pesanan siap. Pesan kurirmu sekarang.';
     if (o.order_status === 'ready') return 'Pesanan siap diambil';
     if (o.order_status === 'processing') return 'Pesanan sedang diracik';
     if (o.payment_status === 'paid') return 'Pembayaran sudah diverifikasi';

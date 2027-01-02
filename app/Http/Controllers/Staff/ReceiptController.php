@@ -21,6 +21,7 @@ class ReceiptController extends Controller
         return Inertia::render('Staff/Receipt', [
             'order' => $order->withoutRelations()->setRelation('items', $order->items),
             'cashierName' => $cashier?->name,
+            'storeAddress' => config('roast.address'),
         ]);
     }
 }
