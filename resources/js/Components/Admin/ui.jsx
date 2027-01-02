@@ -239,14 +239,15 @@ export function Drawer({ title, onClose, onSubmit, processing, submitLabel = 'Si
     );
 }
 
-export function ConfirmDialog({ title, message, confirmLabel = 'Ya, hapus', onCancel, onConfirm }) {
+export function ConfirmDialog({ title, message, confirmLabel = 'Ya, hapus', confirmClass = 'bg-red-700', onCancel, onConfirm, children }) {
     return (
         <Modal onClose={onCancel} aria-label={title} className="m-auto w-[calc(100%-2rem)] max-w-sm rounded-3xl bg-white p-6">
             <h2 className="font-serif text-xl font-semibold">{title}</h2>
             <p className="mt-2 text-sm text-[#2B1D16]/75">{message}</p>
+            {children}
             <div className="mt-6 flex justify-end gap-2">
                 <button type="button" autoFocus onClick={onCancel} className={ghostButton}>Batal</button>
-                <button type="button" onClick={onConfirm} className="min-h-11 rounded-full bg-red-700 px-5 text-sm font-semibold text-white">
+                <button type="button" onClick={onConfirm} className={`min-h-11 rounded-full px-5 text-sm font-semibold text-white ${confirmClass}`}>
                     {confirmLabel}
                 </button>
             </div>

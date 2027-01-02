@@ -144,6 +144,7 @@ function QueueCard({ order, isNew, onSeen }) {
     };
 
     const [confirmCancel, setConfirmCancel] = useState(false);
+    const [confirmPickup, setConfirmPickup] = useState(false);
 
     const cancel = () => {
         setConfirmCancel(false);
@@ -255,7 +256,7 @@ function QueueCard({ order, isNew, onSeen }) {
             <div className="mt-3 flex gap-2">
                 <button
                     type="button"
-                    onClick={action.run}
+                    onClick={delivery && order.order_status === "ready" && !isUnpaid(order) ? () => setConfirmPickup(true) : action.run}
                     className={`h-11 flex-1 rounded-full text-sm font-semibold text-white ${action.tone} ${focusRing}`}
                 >
                     {action.label}
@@ -279,6 +280,33 @@ function QueueCard({ order, isNew, onSeen }) {
                     <X className="h-4 w-4" />
                 </button>
             </div>
+            {confirmPickup && (
+                <ConfirmDialog
+                    title="Sudah dibawa kurir?"
+                    message="Cocokkan dengan data di aplikasi kurir."
+                    confirmLabel="Ya, sudah dibawa"
+                    confirmClass="bg-[#1B3B2B]"
+                    onCancel={() => setConfirmPickup(false)}
+                    onConfirm={() => {
+                        setConfirmPickup(false);
+                        action.run();
+                    }}
+                >
+                    <div className="mt-3 rounded-2xl bg-[#FAF7F2] p-3 text-sm">
+                        <p className="font-semibold break-words">{order.customer_name}</p>
+                        <p className="tabular-nums">Antrean {queueLabel(order.queue_number)}</p>
+                        <p className="font-mono text-xs">{order.order_number}</p>
+                        <ul className="mt-2 max-h-40 overflow-y-auto border-t border-[#EAE3D9] pt-2">
+                            {order.items?.map((item) => (
+                                <li key={item.id}>
+                                    {item.quantity}× {item.product_name}
+                                    {item.modifiers?.length > 0 && ` (${item.modifiers.map((m) => m.modifier_name).join(", ")})`}
+                                </li>
+                            ))}
+                        </ul>
+                    </div>
+                </ConfirmDialog>
+            )}
             {confirmCancel && (
                 <ConfirmDialog
                     title="Batalkan pesanan?"

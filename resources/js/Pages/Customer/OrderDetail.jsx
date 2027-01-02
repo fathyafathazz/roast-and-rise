@@ -48,7 +48,16 @@ const formatShort = (value, orderedAt) => {
 };
 
 export default function OrderDetail({ order, paymentDriver, demoMode, storeAddress }) {
-    const [copied, setCopied] = useState(false);
+    const [copied, setCopied] = useState('');
+    const copy = (key, text) => navigator.clipboard?.writeText(text).then(() => setCopied(key));
+    const courierMessage = [
+        'Halo, tolong ambil pesanan saya di ROAST & RISE.',
+        order.queue_number && `No. antrean: #${String(order.queue_number).padStart(3, '0')}`,
+        `Nama: ${order.customer_name}`,
+        `No. pesanan: ${order.order_number}`,
+    ]
+        .filter(Boolean)
+        .join('\n');
     const { auth, flash } = usePage().props;
     const isStaff = auth?.user?.role === 'admin' || auth?.user?.role === 'kasir';
 
@@ -205,12 +214,19 @@ export default function OrderDetail({ order, paymentDriver, demoMode, storeAddre
                                     <span className="font-mono font-semibold break-all">{order.order_number}</span>
                                     <button
                                         type="button"
-                                        onClick={() => navigator.clipboard?.writeText(order.order_number).then(() => setCopied(true))}
+                                        onClick={() => copy('number', order.order_number)}
                                         className="min-h-11 shrink-0 rounded-full bg-[#1B3B2B] px-4 text-sm font-semibold text-white"
                                     >
-                                        <span aria-live="polite">{copied ? 'Tersalin' : 'Salin'}</span>
+                                        <span aria-live="polite">{copied === 'number' ? 'Tersalin' : 'Salin'}</span>
                                     </button>
                                 </div>
+                                <button
+                                    type="button"
+                                    onClick={() => copy('message', courierMessage)}
+                                    className="mt-2 min-h-11 w-full rounded-full border border-[#1B3B2B] text-sm font-semibold text-[#1B3B2B]"
+                                >
+                                    <span aria-live="polite">{copied === 'message' ? 'Pesan tersalin' : 'Salin pesan untuk kurir'}</span>
+                                </button>
                             </div>
                         )}
 
